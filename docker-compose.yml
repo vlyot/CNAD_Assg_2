@@ -1,4 +1,4 @@
-version: '3.8'
+
 
 services:
   account-service:
@@ -22,8 +22,10 @@ services:
       - "3002:3002"
     environment:
       - MONGODB_URI=${MONGODB_URI}
-      - TASK_DB_NAME=${TASK_DB_NAME:-Task}
+      - TASK_DB_NAME=${TASK_DB_NAME}
       - TASK_SERVICE_PORT=3002
+    depends_on:
+      - mongo
     networks:
       - app-network
 
@@ -35,9 +37,11 @@ services:
     environment:
       - VITE_ACCOUNT_API=http://localhost:3001
       - VITE_TASK_API=http://localhost:3002
+      - VITE_VIDEO_SERVICE_URL=ws://localhost:3005
     depends_on:
       - account-service
       - task-service
+      - video-service
     networks:
       - app-network
 
@@ -70,6 +74,44 @@ services:
       - app-network
     restart: unless-stopped
 
+  # Video Streaming Service
+  video-service:
+    build: ./video_service
+    container_name: video-service
+    ports:
+      - "3005:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - MONGODB_URI=mongodb://mongo:27017
+    depends_on:
+      - mongo
+    networks:
+      - app-network
+    restart: unless-stopped
+    volumes:
+      - ./video_service/src:/app/src
+      - /app/node_modules
+
+  # MongoDB
+  mongo:
+    image: mongo:6.0
+    container_name: mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - app-network
+    restart: unless-stopped
+    environment:
+      - MONGO_LOG_LEVEL=error
+    command: mongod --quiet
+
 networks:
   app-network:
     driver: bridge
+
+volumes:
+  mongodb_data:
+    driver: local
