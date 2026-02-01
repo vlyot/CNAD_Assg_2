@@ -37,7 +37,7 @@ services:
     environment:
       - VITE_ACCOUNT_API=http://localhost:3001
       - VITE_TASK_API=http://localhost:3002
-      - VITE_VIDEO_SERVICE_URL=ws://localhost:3004
+      - VITE_VIDEO_SERVICE_URL=ws://localhost:3005
     depends_on:
       - account-service
       - task-service
@@ -79,7 +79,7 @@ services:
     build: ./video_service
     container_name: video-service
     ports:
-      - "3004:3001"
+      - "3005:3001"
     environment:
       - NODE_ENV=production
       - PORT=3001
