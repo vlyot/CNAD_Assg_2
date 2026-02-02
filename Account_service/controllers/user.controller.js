@@ -155,7 +155,26 @@ async function createUser(req, res, next) {
     }
 
     const user = await User.create(userData);
-    return res.status(201).json(sanitizeUser(user));
+
+    // Auto-login resident to tablet if applicable
+    let autoLoggedIntoTablet = false;
+    if (role === 'resident' && unitId) {
+      try {
+        const tablet = await TabletSession.findOne({ unitId });
+        if (tablet && tablet.loggedInUsers.length < 2) {
+          await TabletSession.findByIdAndUpdate(tablet._id, {
+            $addToSet: { loggedInUsers: user._id }
+          });
+          autoLoggedIntoTablet = true;
+        }
+      } catch (err) {
+        console.warn('Auto-login to tablet failed:', err.message);
+      }
+    }
+
+    const response = sanitizeUser(user);
+    response.autoLoggedIntoTablet = autoLoggedIntoTablet;
+    return res.status(201).json(response);
   } catch (err) {
     if (err.code === 11000) {
       return res.status(409).json({ error: { code: 'USERNAME_EXISTS', message: 'A user with this username already exists.' } });
