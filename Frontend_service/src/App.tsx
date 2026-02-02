@@ -43,31 +43,14 @@ function App() {
             </RequireAuth>
           }
         />
-      {/* Staff routes protected */}
-      <Route
-        path="/staff"
-        element={
-          <RequireAuth allowedRoles={['staff', 'admin']}>
-            <DashboardPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/staff/resident/:id"
-        element={
-          <RequireAuth allowedRoles={['staff', 'admin']}>
-            <ResidentDetailsPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/staff/kitchen"
-        element={
-          //<RequireAuth allowedRoles={['staff', 'admin']}>
-            <KitchenMonitoringPage />
-          //</RequireAuth>
-        }
-      />
+        <Route
+          path="/staff/kitchen"
+          element={
+            //<RequireAuth allowedRoles={['staff', 'admin']}>
+              <KitchenMonitoringPage />
+            //</RequireAuth>
+          }
+        />
 
         {/* User management - admin only */}
         <Route

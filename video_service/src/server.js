@@ -10,7 +10,10 @@ dotenv.config();
 
 const app = express();
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server });
+const wss = new WebSocketServer({ 
+  server,
+  path: '/'
+});
 
 // Middleware
 app.use(cors());
@@ -38,8 +41,9 @@ async function connectToMongoDB() {
 // WebSocket connections
 const clients = new Set();
 
-wss.on('connection', (ws) => {
-  console.log('New WebSocket client connected');
+wss.on('connection', (ws, req) => {
+  console.log('New WebSocket client connected from:', req.socket.remoteAddress);
+  console.log('WebSocket upgrade headers:', req.headers);
   clients.add(ws);
 
   ws.on('message', async (message) => {
