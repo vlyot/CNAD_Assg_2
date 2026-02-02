@@ -7,8 +7,8 @@ const router = express.Router();
 // Public route for fetching residents (for tablet profile selection)
 router.get('/residents', listResidents);
 
-// All other user routes require admin role
-router.use(requireAuth, requireRole(['admin']));
+// All other user routes require admin or staff role
+router.use(requireAuth, requireRole(['admin', 'staff']));
 
 router.get('/', listUsers);
 router.get('/:userId', getUser);

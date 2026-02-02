@@ -35,9 +35,34 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // Staff/admin use stateless JWT (no refresh tokens)
+    // Only residents use refresh tokens (tablet sessions)
+    // Don't try to refresh if we're already calling the refresh endpoint
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      originalRequest.url !== '/api/auth/refresh'
+    ) {
       originalRequest._retry = true;
 
+      // Check if user is staff/admin (stateless auth - no refresh)
+      const storedUser = localStorage.getItem('auth_user');
+      if (storedUser) {
+        try {
+          const user = JSON.parse(storedUser);
+          // Staff/admin don't have refresh tokens - just redirect to login
+          if (user.role === 'admin' || user.role === 'staff') {
+            localStorage.removeItem('auth_token');
+            localStorage.removeItem('auth_user');
+            window.location.href = '/login';
+            return Promise.reject(error);
+          }
+        } catch {
+          // JSON parse failed, continue to refresh attempt
+        }
+      }
+
+      // For residents, try refresh token
       try {
         const { data } = await api.post<{ token: string }>('/api/auth/refresh');
 

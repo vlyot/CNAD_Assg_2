@@ -8,6 +8,7 @@ import { ResidentDetailsPage } from '@/pages/staff/ResidentDetailsPage'
 import KitchenMonitoringPage from '@/pages/staff/KitchenMonitoringPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { RequireAuth } from '@/components/RequireAuth'
+import { TabletSelectPage } from '@/pages/resident/TabletSelectPage'
 import { ProfileSelectPage } from '@/pages/resident/ProfileSelectPage'
 import { PinEntryPage } from '@/pages/resident/PinEntryPage'
 import { ResidentDashboardPage } from '@/pages/resident/DashboardPage'
@@ -43,29 +44,12 @@ function App() {
             </RequireAuth>
           }
         />
-      {/* Staff routes protected */}
-      <Route
-        path="/staff"
-        element={
-          <RequireAuth allowedRoles={['staff', 'admin']}>
-            <DashboardPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/staff/resident/:id"
-        element={
-          <RequireAuth allowedRoles={['staff', 'admin']}>
-            <ResidentDetailsPage />
-          </RequireAuth>
-        }
-      />
       <Route
         path="/staff/kitchen"
         element={
-          //<RequireAuth allowedRoles={['staff', 'admin']}>
+          <RequireAuth allowedRoles={['staff', 'admin']}>
             <KitchenMonitoringPage />
-          //</RequireAuth>
+          </RequireAuth>
         }
       />
 
@@ -131,7 +115,8 @@ function App() {
 
         {/* Resident routes - wrapped in TabletAuthProvider via ResidentLayout */}
         <Route path="/resident" element={<ResidentLayout />}>
-          <Route index element={<ProfileSelectPage />} />
+          <Route index element={<TabletSelectPage />} />
+          <Route path="profiles" element={<ProfileSelectPage />} />
           <Route path="pin" element={<PinEntryPage />} />
           <Route path="dashboard" element={<ResidentDashboardPage />} />
           <Route path="setup" element={<TabletSetupPage />} />
