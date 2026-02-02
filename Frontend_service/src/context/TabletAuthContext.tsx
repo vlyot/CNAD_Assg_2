@@ -57,43 +57,19 @@ export function TabletAuthProvider({ children }: { children: ReactNode }) {
     error: null,
   });
 
-  // Initialize: load saved session and fetch profiles
+  // Initialize: load saved session (no API calls)
   useEffect(() => {
-    const init = async () => {
-      const config = tabletService.getTabletConfig();
-      const session = tabletService.getResidentSession();
+    const config = tabletService.getTabletConfig();
+    const session = tabletService.getResidentSession();
 
-      if (!config) {
-        setState((prev) => ({
-          ...prev,
-          isLoading: false,
-        }));
-        return;
-      }
-
-      // Fetch available profiles
-      try {
-        const data = await tabletService.getTabletSessions(config.tabletId);
-        setState((prev) => ({
-          ...prev,
-          tabletConfig: config,
-          loggedInUsers: data.loggedInUsers,
-          currentUser: session?.user || null,
-          token: session?.token || null,
-          isAuthenticated: !!session,
-          isLoading: false,
-        }));
-      } catch (err) {
-        setState((prev) => ({
-          ...prev,
-          tabletConfig: config,
-          error: err instanceof Error ? err.message : 'Failed to load profiles',
-          isLoading: false,
-        }));
-      }
-    };
-
-    init();
+    setState((prev) => ({
+      ...prev,
+      tabletConfig: config,
+      currentUser: session?.user || null,
+      token: session?.token || null,
+      isAuthenticated: !!session,
+      isLoading: false,
+    }));
   }, []);
 
   const configureTablet = useCallback((tabletId: string, adminToken: string, adminUsername: string) => {
@@ -121,10 +97,6 @@ export function TabletAuthProvider({ children }: { children: ReactNode }) {
   const refreshProfiles = useCallback(async () => {
     const config = state.tabletConfig || tabletService.getTabletConfig();
     if (!config) {
-      setState((prev) => ({
-        ...prev,
-        error: 'Tablet not configured',
-      }));
       return;
     }
 
@@ -136,10 +108,8 @@ export function TabletAuthProvider({ children }: { children: ReactNode }) {
         error: null,
       }));
     } catch (err) {
-      setState((prev) => ({
-        ...prev,
-        error: err instanceof Error ? err.message : 'Failed to load profiles',
-      }));
+      // Silently fail - user can retry if needed
+      console.warn('Could not fetch tablet profiles:', err);
     }
   }, [state.tabletConfig]);
 
