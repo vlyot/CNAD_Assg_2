@@ -21,6 +21,16 @@ const taskSchema = new mongoose.Schema({
     enum: ['hygiene', 'medication', 'meals', 'chores', 'other'],
     default: 'other'
   },
+  // ✅ NEW: date for daily schedule (YYYY-MM-DD)
+  scheduledDate: {
+    type: String,
+    required: true,
+    index: true,
+    validate: {
+      validator: (v) => /^\d{4}-\d{2}-\d{2}$/.test(v),
+      message: props => `${props.value} is not a valid date format (YYYY-MM-DD)`
+    }
+  },
   scheduledTime: {
     type: String,
     required: true
@@ -29,6 +39,11 @@ const taskSchema = new mongoose.Schema({
     type: String,
     enum: ['pending', 'in_progress', 'completed', 'snoozed', 'missed'],
     default: 'pending'
+  },
+  // ✅ NEW: mark when completed (useful for badges/history)
+  completedAt: { 
+    type: Date, 
+    default: null 
   },
   time_taken: {
     type: Number,
@@ -58,5 +73,8 @@ const taskSchema = new mongoose.Schema({
 }, {
   timestamps: true
 });
+
+// ✅ Helpful compound index for fast "today tasks per user"
+taskSchema.index({ userId: 1, scheduledDate: 1, scheduledTime: 1 });
 
 module.exports = mongoose.model('Task', taskSchema);

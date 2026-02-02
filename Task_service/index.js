@@ -5,6 +5,7 @@ const cors = require('cors');
 require('dotenv').config();
 
 const taskRoutes = require('./routes/task.routes');
+const staffRoutes = require('./routes/staff.routes');
 const { connectDB } = require('./config/db');
 const schedulerService = require('./services/scheduler.service');
 
@@ -24,6 +25,9 @@ app.use(express.json());
 
 // Routes
 app.use('/api/tasks', taskRoutes);
+
+// staff endpoints
+app.use('/api/staff', staffRoutes);
 
 // Health check endpoint
 app.get('/health', (req, res) => {
