@@ -6,6 +6,7 @@ import { LandingPage } from '@/pages/LandingPage'
 import { DashboardPage } from '@/pages/staff/DashboardPage'
 import { ResidentDetailsPage } from '@/pages/staff/ResidentDetailsPage'
 import KitchenMonitoringPage from '@/pages/staff/KitchenMonitoringPage'
+import { VouchersPage } from '@/pages/staff/VouchersPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { RequireAuth } from '@/components/RequireAuth'
 import { ProfileSelectPage } from '@/pages/resident/ProfileSelectPage'
@@ -43,23 +44,14 @@ function App() {
             </RequireAuth>
           }
         />
-      {/* Staff routes protected */}
-      <Route
-        path="/staff"
-        element={
-          <RequireAuth allowedRoles={['staff', 'admin']}>
-            <DashboardPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/staff/resident/:id"
-        element={
-          <RequireAuth allowedRoles={['staff', 'admin']}>
-            <ResidentDetailsPage />
-          </RequireAuth>
-        }
-      />
+        <Route
+          path="/staff/vouchers"
+          element={
+            <RequireAuth allowedRoles={['staff', 'admin']}>
+              <VouchersPage />
+            </RequireAuth>
+          }
+        />
       <Route
         path="/staff/kitchen"
         element={

@@ -4,7 +4,8 @@ const VoucherRedemptionSchema = new mongoose.Schema(
   {
     userId: { type: String, required: true, index: true },
     pointsSpent: { type: Number, required: true },
-    voucherCode: { type: String, required: true, unique: true }
+    voucherCode: { type: String, required: true, unique: true },
+    status: { type: String, enum: ['claimed', 'pending'], default: 'claimed' }
   },
   { timestamps: true }
 );

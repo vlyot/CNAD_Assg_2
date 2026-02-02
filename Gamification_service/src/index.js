@@ -104,8 +104,28 @@ app.post('/api/gamification/redeem-voucher', async (req, res) => {
       userId,
       pointsRemaining: stats.points,
       voucherCode,
-      redemptionId: String(redemption._id)
+      redemptionId: String(redemption._id),
+      status: redemption.status
     });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// GET /api/gamification/vouchers (audit log)
+app.get('/api/gamification/vouchers', async (_req, res) => {
+  try {
+    const redemptions = await VoucherRedemption.find().sort({ createdAt: -1 }).lean();
+    return res.json(
+      redemptions.map((r) => ({
+        id: String(r._id),
+        userId: r.userId,
+        pointsSpent: r.pointsSpent,
+        voucherCode: r.voucherCode,
+        status: r.status,
+        createdAt: r.createdAt
+      }))
+    );
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
