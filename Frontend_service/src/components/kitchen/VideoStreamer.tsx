@@ -38,11 +38,10 @@ interface DetectionHistory {
 }
 
 const VideoStreamer: React.FC = () => {
-  const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wsRef = useRef<WebSocket | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
   const animationFrameRef = useRef<number | null>(null);
+  const imageRef = useRef<HTMLImageElement | null>(null);
 
   const [isStreaming, setIsStreaming] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
@@ -52,6 +51,7 @@ const VideoStreamer: React.FC = () => {
   const [isPaused, setIsPaused] = useState(false);
   const [model, setModel] = useState<cocoSsd.ObjectDetection | null>(null);
   const [isModelLoading, setIsModelLoading] = useState(true);
+  const [isReceivingStream, setIsReceivingStream] = useState(false);
 
   const WEBSOCKET_URL = import.meta.env.VITE_VIDEO_SERVICE_URL || 'ws://localhost:3005';
 
@@ -90,7 +90,18 @@ const VideoStreamer: React.FC = () => {
         try {
           const data = JSON.parse(event.data);
           
-          if (data.type === 'detection_history') {
+          if (data.type === 'video_frame') {
+            // Display received video frame
+            if (imageRef.current && !isPaused) {
+              imageRef.current.src = `data:image/jpeg;base64,${data.data}`;
+            }
+          } else if (data.type === 'stream_started') {
+            setIsReceivingStream(true);
+            console.log('Video stream started');
+          } else if (data.type === 'stream_stopped') {
+            setIsReceivingStream(false);
+            console.log('Video stream stopped');
+          } else if (data.type === 'detection_history') {
             setDetectionHistory(data.data);
           } else if (data.type === 'error') {
             setError(data.message);
@@ -118,86 +129,33 @@ const VideoStreamer: React.FC = () => {
     }
   }, [WEBSOCKET_URL]);
 
-  // Start video streaming
+  // Start video streaming from server
   const startStreaming = async () => {
     try {
-      // Try different camera configurations
-      const constraints = [
-        {
-          video: {
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-            facingMode: 'environment'
-          },
-          audio: false
-        },
-        {
-          video: {
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-          },
-          audio: false
-        },
-        {
-          video: true,
-          audio: false
-        }
-      ];
-
-      let stream = null;
-      let lastError = null;
-
-      // Try each constraint configuration
-      for (const constraint of constraints) {
-        try {
-          stream = await navigator.mediaDevices.getUserMedia(constraint);
-          break; // Success, exit the loop
-        } catch (err) {
-          lastError = err;
-          console.log('Failed with constraints:', constraint, err);
-          continue; // Try next configuration
-        }
-      }
-
-      if (!stream) {
-        throw lastError || new Error('No camera stream could be obtained');
-      }
-
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        streamRef.current = stream;
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify({ type: 'start_stream' }));
         setIsStreaming(true);
         setError(null);
-        
-        // Wait for video to be ready
-        videoRef.current.onloadedmetadata = () => {
-          console.log('Video metadata loaded, dimensions:', 
-            videoRef.current?.videoWidth, 'x', videoRef.current?.videoHeight);
-          videoRef.current?.play().catch(err => {
-            console.error('Error playing video:', err);
-            setError('Failed to start video playback');
-          });
-        };
+      } else {
+        setError('WebSocket not connected');
       }
     } catch (err) {
-      console.error('Error accessing camera:', err);
-      setError(`Camera access failed: ${err instanceof Error ? err.message : 'Unknown error'}. Please check camera permissions.`);
+      console.error('Error starting stream:', err);
+      setError('Failed to start video stream');
     }
   };
 
-  // Stop video streaming
+  // Stop video streaming from server
   const stopStreaming = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
-      streamRef.current = null;
+    try {
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify({ type: 'stop_stream' }));
+      }
+      setIsStreaming(false);
+      setIsReceivingStream(false);
+    } catch (err) {
+      console.error('Error stopping stream:', err);
     }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
-    if (animationFrameRef.current) {
-      cancelAnimationFrame(animationFrameRef.current);
-    }
-    setIsStreaming(false);
   };
 
   // Analyze dish status based on predictions
@@ -240,11 +198,20 @@ const VideoStreamer: React.FC = () => {
   }, []);
 
   // Process video frame for dish detection
-  const processVideoFrame = useCallback(async (imageElement: HTMLVideoElement) => {
+  const processVideoFrame = useCallback(async (imageElement: HTMLImageElement) => {
     if (!model || isModelLoading) return;
 
     try {
-      const predictions = await model.detect(imageElement);
+      // Create a canvas to process the image
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      canvas.width = imageElement.naturalWidth || 640;
+      canvas.height = imageElement.naturalHeight || 480;
+      ctx.drawImage(imageElement, 0, 0);
+
+      const predictions = await model.detect(canvas);
       const dishStatus = analyzeDishStatus(predictions);
       
       const result: DetectionResult = {
@@ -276,16 +243,16 @@ const VideoStreamer: React.FC = () => {
 
   // Capture and send frame for analysis
   const captureFrame = useCallback(() => {
-    if (!videoRef.current || !model || isModelLoading || 
-        !isStreaming || isPaused) {
+    if (!imageRef.current || !model || isModelLoading || 
+        !isStreaming || isPaused || !isReceivingStream) {
       return;
     }
 
-    processVideoFrame(videoRef.current);
+    processVideoFrame(imageRef.current);
     
     // Schedule next frame capture
     animationFrameRef.current = requestAnimationFrame(captureFrame);
-  }, [isStreaming, isPaused, model, isModelLoading, processVideoFrame]);
+  }, [isStreaming, isPaused, isReceivingStream, model, isModelLoading, processVideoFrame]);
 
   // Initialize WebSocket on component mount
   useEffect(() => {
@@ -299,7 +266,7 @@ const VideoStreamer: React.FC = () => {
 
   // Start frame capture when streaming and connected
   useEffect(() => {
-    if (isStreaming && isConnected && !isPaused) {
+    if (isStreaming && isReceivingStream && !isPaused) {
       // Start capturing frames after a short delay
       const timeoutId = setTimeout(() => {
         captureFrame();
@@ -308,12 +275,15 @@ const VideoStreamer: React.FC = () => {
     } else if (animationFrameRef.current) {
       cancelAnimationFrame(animationFrameRef.current);
     }
-  }, [isStreaming, isConnected, isPaused, captureFrame]);
+  }, [isStreaming, isReceivingStream, isPaused, captureFrame]);
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
       stopStreaming();
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
     };
   }, []);
 
@@ -354,6 +324,9 @@ const VideoStreamer: React.FC = () => {
             </Badge>
             <Badge variant={isStreaming ? "default" : "secondary"}>
               {isStreaming ? "Streaming" : "Not Streaming"}
+            </Badge>
+            <Badge variant={isReceivingStream ? "default" : "secondary"}>
+              {isReceivingStream ? "Receiving Feed" : "No Feed"}
             </Badge>
           </div>
 
@@ -406,25 +379,17 @@ const VideoStreamer: React.FC = () => {
         </CardHeader>
         <CardContent>
           <div className="relative">
-            <video
-              ref={videoRef}
-              autoPlay
-              playsInline
-              muted
+            <img
+              ref={imageRef}
+              alt="Kitchen Camera Feed"
               className="w-full rounded-lg bg-black"
               style={{ maxHeight: '480px' }}
               onError={(e) => {
-                console.error('Video error:', e);
-                setError('Video playback error occurred');
+                console.error('Image error:', e);
+                setError('Video stream error occurred');
               }}
-              onCanPlay={() => {
-                console.log('Video can play');
-              }}
-              onStalled={() => {
-                console.log('Video stalled');
-              }}
-              onSuspend={() => {
-                console.log('Video suspended');
+              onLoad={() => {
+                console.log('Frame loaded');
               }}
             />
             <canvas
@@ -436,11 +401,11 @@ const VideoStreamer: React.FC = () => {
                 <div className="text-white text-lg font-semibold">Paused</div>
               </div>
             )}
-            {!isStreaming && (
+            {!isReceivingStream && (
               <div className="absolute inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center rounded-lg">
                 <div className="text-white text-center">
                   <CameraOff className="w-12 h-12 mx-auto mb-2 opacity-50" />
-                  <p className="text-sm">Camera not started</p>
+                  <p className="text-sm">No video feed</p>
                 </div>
               </div>
             )}
