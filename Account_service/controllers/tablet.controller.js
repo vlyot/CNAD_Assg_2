@@ -116,7 +116,11 @@ async function verifyPinEndpoint(req, res, next) {
       return res.status(400).json({ error: { code: 'MISSING_FIELDS', message: 'User ID and PIN are required.' } });
     }
 
-    const session = req.tabletSession; // Set by requireDeviceSecret middleware
+    // Fetch tablet session
+    const session = await TabletSession.findOne({ tabletId });
+    if (!session) {
+      return res.status(404).json({ error: { code: 'TABLET_NOT_FOUND', message: 'Tablet not registered.' } });
+    }
 
     // Check user is logged into tablet
     if (!session.loggedInUsers.some(id => String(id) === String(userId))) {
@@ -225,14 +229,17 @@ async function logoutResident(req, res, next) {
 
 async function getSessions(req, res, next) {
   try {
-    const session = req.tabletSession; // Set by requireDeviceSecret middleware
+    const { tabletId } = req.params;
 
-    const populated = await TabletSession.findById(session._id).populate('loggedInUsers', 'username');
+    const session = await TabletSession.findOne({ tabletId }).populate('loggedInUsers', 'username');
+    if (!session) {
+      return res.status(404).json({ error: { code: 'TABLET_NOT_FOUND', message: 'Tablet not registered.' } });
+    }
 
     return res.json({
-      tabletId: populated.tabletId,
-      unitId: String(populated.unitId),
-      loggedInUsers: populated.loggedInUsers.map(u => ({
+      tabletId: session.tabletId,
+      unitId: String(session.unitId),
+      loggedInUsers: session.loggedInUsers.map(u => ({
         id: String(u._id),
         username: u.username,
       })),
@@ -288,4 +295,26 @@ async function deleteTablet(req, res, next) {
   }
 }
 
-module.exports = { registerTablet, loginResident, verifyPinEndpoint, logoutResident, getSessions, listTablets, deleteTablet };
+async function getTabletConfig(req, res, next) {
+  try {
+    const { tabletId } = req.params;
+
+    const session = await TabletSession.findOne({ tabletId }).lean();
+    if (!session) {
+      return res.status(404).json({ error: { code: 'TABLET_NOT_FOUND', message: 'Tablet not registered.' } });
+    }
+
+    return res.json({
+      tabletId: session.tabletId,
+      unitId: String(session.unitId),
+      deviceSecret: session.deviceSecret
+    });
+  } catch (err) {
+    if (err.name === 'CastError') {
+      return res.status(400).json({ error: { code: 'INVALID_ID', message: 'Invalid tablet ID.' } });
+    }
+    next(err);
+  }
+}
+
+module.exports = { registerTablet, loginResident, verifyPinEndpoint, logoutResident, getSessions, listTablets, deleteTablet, getTabletConfig };
