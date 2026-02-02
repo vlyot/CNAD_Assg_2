@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { TaskTimeline } from '@/components/staff/TaskTimeline'
 import { TaskList } from '@/components/staff/TaskList'
 import { listTasks } from '@/services/taskService'
+import { getUserGamification } from '@/services/gamificationService'
 import * as accountService from '@/services/accountService'
 import type { Task, Resident } from '@/types/staff'
 
@@ -36,15 +37,17 @@ export function ResidentDetailsPage() {
   const [residentError, setResidentError] = useState<string | null>(null)
   const [tasks, setTasks] = useState<Task[]>([])
   const [tasksError, setTasksError] = useState<string | null>(null)
+  const [gamificationError, setGamificationError] = useState<string | null>(null)
 
   useEffect(() => {
     let isMounted = true
     async function loadResident() {
       if (!id) return
       try {
-        const [user, units] = await Promise.all([
+        const [user, units, gamification] = await Promise.all([
           accountService.getUser(id),
-          accountService.listUnits({ isActive: true })
+          accountService.listUnits({ isActive: true }),
+          getUserGamification(id)
         ])
         if (!isMounted) return
         const unitMap = new Map(units.map((unit) => [unit.id, unit.unitNumber]))
@@ -56,16 +59,18 @@ export function ResidentDetailsPage() {
           status: 'good',
           tasksCompleted: 0,
           tasksTotal: 0,
-          currentStreak: 0,
-          longestStreak: 0,
-          totalPoints: 0,
+          currentStreak: gamification.currentStreak || 0,
+          longestStreak: gamification.longestStreak || 0,
+          totalPoints: gamification.points || 0,
           badges: []
         }
         setResident(mapped)
         setResidentError(null)
+        setGamificationError(null)
       } catch (err: any) {
         if (!isMounted) return
         setResidentError(err?.message || 'Resident not found')
+        setGamificationError(err?.message || 'Failed to load gamification')
       }
     }
 
@@ -163,6 +168,9 @@ export function ResidentDetailsPage() {
             <CardTitle>Today's Task Timeline</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
+            {gamificationError && (
+              <p className="text-sm text-destructive">{gamificationError}</p>
+            )}
             {tasksError ? (
               <p className="text-sm text-destructive">{tasksError}</p>
             ) : (
