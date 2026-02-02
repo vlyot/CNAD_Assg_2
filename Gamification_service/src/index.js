@@ -1,6 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const cron = require('node-cron');
 require('dotenv').config();
 
 const UserGamification = require('./models/userGamification.model');
@@ -18,6 +19,44 @@ const DB_NAME = process.env.GAMIFICATION_DB_NAME || 'gamification';
 async function connectDb() {
   await mongoose.connect(process.env.MONGODB_URI, { dbName: DB_NAME });
   console.log(`Connected to MongoDB (db: ${DB_NAME})`);
+}
+
+async function ensureBadges() {
+  const seed = [
+    { code: 'FIRST_WEEK', name: 'First Week', description: '7-day streak', streakRequired: 7 },
+    { code: 'PERFECT_MONTH', name: 'Perfect Month', description: '30-day streak', streakRequired: 30 }
+  ];
+
+  for (const badge of seed) {
+    // Upsert by code
+    await Badge.updateOne(
+      { code: badge.code },
+      { $setOnInsert: badge },
+      { upsert: true }
+    );
+  }
+}
+
+async function awardBadgesForUser(userId, gamification) {
+  const badges = await Badge.find().lean();
+  const owned = await UserBadge.find({ userId }).lean();
+  const ownedIds = new Set(owned.map((b) => String(b.badgeId)));
+
+  const toAward = badges.filter((b) => {
+    if (ownedIds.has(String(b._id))) return false;
+    if (b.streakRequired && gamification.currentStreak < b.streakRequired) return false;
+    if (b.pointsRequired && gamification.points < b.pointsRequired) return false;
+    return true;
+  });
+
+  if (toAward.length === 0) return [];
+
+  const created = [];
+  for (const badge of toAward) {
+    const userBadge = await UserBadge.create({ userId, badgeId: badge._id });
+    created.push({ id: String(userBadge._id), badgeId: String(badge._id), code: badge.code, name: badge.name });
+  }
+  return created;
 }
 
 app.get('/health', (_, res) => {
@@ -63,7 +102,8 @@ app.post('/api/gamification/award-points', async (req, res) => {
       { new: true, upsert: true }
     );
 
-    return res.json({ userId, points: updated.points });
+    const awarded = await awardBadgesForUser(userId, updated);
+    return res.json({ userId, points: updated.points, awarded });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -74,7 +114,10 @@ app.post('/api/gamification/check-badges', async (req, res) => {
   try {
     const { userId } = req.body || {};
     if (!userId) return res.status(400).json({ message: 'userId is required' });
-    return res.json({ userId, awarded: [] });
+    const stats = await UserGamification.findOne({ userId });
+    if (!stats) return res.json({ userId, awarded: [] });
+    const awarded = await awardBadgesForUser(userId, stats);
+    return res.json({ userId, awarded });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -104,8 +147,28 @@ app.post('/api/gamification/redeem-voucher', async (req, res) => {
       userId,
       pointsRemaining: stats.points,
       voucherCode,
-      redemptionId: String(redemption._id)
+      redemptionId: String(redemption._id),
+      status: redemption.status
     });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// GET /api/gamification/vouchers (audit log)
+app.get('/api/gamification/vouchers', async (_req, res) => {
+  try {
+    const redemptions = await VoucherRedemption.find().sort({ createdAt: -1 }).lean();
+    return res.json(
+      redemptions.map((r) => ({
+        id: String(r._id),
+        userId: r.userId,
+        pointsSpent: r.pointsSpent,
+        voucherCode: r.voucherCode,
+        status: r.status,
+        createdAt: r.createdAt
+      }))
+    );
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -140,7 +203,51 @@ app.get('/api/gamification/stats', async (_req, res) => {
 });
 
 connectDb()
-  .then(() => app.listen(PORT, () => console.log(`Gamification service running on ${PORT}`)))
+  .then(async () => {
+    await ensureBadges();
+    app.listen(PORT, () => console.log(`Gamification service running on ${PORT}`));
+
+    // Daily streak job (midnight server time)
+    cron.schedule('0 0 * * *', async () => {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const users = await UserGamification.find().lean();
+      for (const user of users) {
+        // Skip if already evaluated today
+        if (user.lastEvaluatedDate && new Date(user.lastEvaluatedDate).getTime() === today.getTime()) {
+          continue;
+        }
+
+        const rate = typeof user.dailyCompletionRate === 'number' ? user.dailyCompletionRate : null;
+        let nextStreak = user.currentStreak || 0;
+
+        if (rate !== null && rate >= 90) {
+          nextStreak += 1;
+        } else {
+          nextStreak = 0;
+        }
+
+        const longest = Math.max(user.longestStreak || 0, nextStreak);
+
+        await UserGamification.updateOne(
+          { _id: user._id },
+          {
+            $set: {
+              currentStreak: nextStreak,
+              longestStreak: longest,
+              lastEvaluatedDate: today
+            }
+          }
+        );
+
+        const updated = await UserGamification.findById(user._id);
+        if (updated) {
+          await awardBadgesForUser(String(updated.userId), updated);
+        }
+      }
+    });
+  })
   .catch((err) => {
     console.error('MongoDB connection error:', err);
     process.exit(1);

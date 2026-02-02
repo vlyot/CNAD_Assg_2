@@ -10,14 +10,11 @@ exports.getAllTasks = async (req, res) => {
 
     const { userId, status, category } = req.query;
 
-    if (userId) filter.assignedTo = userId;
+    if (userId) filter.userId = userId;
     if (status) filter.status = status;
     if (category) filter.category = category;
 
-    const tasks = await Task.find(filter)
-      .populate('assignedTo', 'username email')
-      .populate('createdBy', 'username email')
-      .sort({ createdAt: -1 });
+    const tasks = await Task.find(filter).sort({ createdAt: -1 });
 
     res.status(200).json(tasks);
   } catch (error) {
@@ -67,9 +64,7 @@ exports.createTask = async (req, res) => {
 // Get task by ID
 exports.getTaskById = async (req, res) => {
   try {
-    const task = await Task.findById(req.params.id)
-      .populate('assignedTo', 'username email')
-      .populate('createdBy', 'username email');
+    const task = await Task.findById(req.params.id);
     if (!task) {
       return res.status(404).json({ message: 'Task not found' });
     }
