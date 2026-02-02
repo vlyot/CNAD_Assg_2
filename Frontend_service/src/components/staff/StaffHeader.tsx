@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { LayoutGrid, Users, Building2, LogOut, Camera } from 'lucide-react'
+import { LayoutGrid, Users, Building2, LogOut, Camera, Ticket } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/useAuth'
@@ -52,6 +52,7 @@ export function StaffHeader() {
         <nav className="flex items-center gap-2">
           <NavTab label="Overview" to="/staff" icon={<LayoutGrid className="size-4" />} />
           <NavTab label="Kitchen" to="/staff/kitchen" icon={<Camera className="size-4" />} />
+          <NavTab label="Vouchers" to="/staff/vouchers" icon={<Ticket className="size-4" />} />
           <NavTab label="Users" to="/staff/users" icon={<Users className="size-4" />} />
           <NavTab label="Units" to="/staff/units" icon={<Building2 className="size-4" />} />
           <div className="ml-4 flex items-center gap-2 border-l pl-4">
