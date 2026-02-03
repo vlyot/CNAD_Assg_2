@@ -7,10 +7,16 @@ const scheduleSchema = new mongoose.Schema({
     ref: 'Task',
     required: true
   },
-  userId: {
+  /*userId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
     required: true
+  },*/
+  // Added this part
+  userId: {
+    type: String,
+    required: true,
+    index: true
   },
   type: {
     type: String,

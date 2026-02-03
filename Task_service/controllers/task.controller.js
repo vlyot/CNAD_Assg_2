@@ -129,7 +129,7 @@ exports.updateTaskStatus = async (req, res) => {
 };
 
 // Get user's timetable
-exports.getUserTimetable = async (req, res) => {
+/*exports.getUserTimetable = async (req, res) => {
   try {
     const { userId } = req.params;
     const { date } = req.query;
@@ -165,6 +165,53 @@ exports.getUserTimetable = async (req, res) => {
     
     res.status(200).json(schedules);
   } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};*/
+
+// Added this part for
+exports.getUserTimetable = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { date } = req.query;
+
+    const targetDate = date ? new Date(date) : new Date();
+    const dayOfWeek = targetDate.getDay() === 0 ? 7 : targetDate.getDay(); // Sun -> 7
+
+    const schedules = await Schedule.find({
+      isActive: true,
+      days: { $in: [dayOfWeek] },
+      $and: [
+        // user filter
+        {
+          $or: [
+            { userId: userId },
+            { userId: null },
+            { userId: { $exists: false } }
+          ]
+        },
+        // startDate filter
+        {
+          $or: [
+            { startDate: { $lte: targetDate } },
+            { startDate: { $exists: false } }
+          ]
+        },
+        // endDate filter
+        {
+          $or: [
+            { endDate: { $gte: targetDate } },
+            { endDate: { $exists: false } }
+          ]
+        }
+      ]
+    })
+    .populate('taskId')   // ✅ only populate Task (Task model exists in this service)
+    .sort({ time: 1 });
+
+    res.status(200).json(schedules);
+  } catch (error) {
+    console.error("getUserTimetable error:", error);
     res.status(500).json({ message: error.message });
   }
 };

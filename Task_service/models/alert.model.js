@@ -2,10 +2,16 @@
 const mongoose = require('mongoose');
 
 const alertSchema = new mongoose.Schema({
-  userId: {
+  /*userId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
     required: true
+  },*/
+  // Added this part
+  userId: {
+    type: String,
+    required: true,
+    index: true
   },
   taskId: {
     type: mongoose.Schema.Types.ObjectId,
