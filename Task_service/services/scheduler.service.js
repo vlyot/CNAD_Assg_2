@@ -2,6 +2,8 @@
 const Schedule = require('../models/schedule.model');
 const Alert = require('../models/alert.model');
 const Task = require('../models/task.model');
+// Load User stub model to satisfy Mongoose references
+const User = require('../models/user.model');
 
 class SchedulerService {
   constructor() {
@@ -55,8 +57,7 @@ class SchedulerService {
         isActive: true,
         nextTrigger: { $lte: oneMinuteFromNow, $gte: now }
       })
-      .populate('taskId')
-      .populate('userId', 'username email');
+      .populate('taskId');
 
       for (const schedule of dueSchedules) {
         await this.createAlertForSchedule(schedule, now);
@@ -93,7 +94,7 @@ class SchedulerService {
 
       // Create new alert
       const alert = new Alert({
-        userId: schedule.userId._id,
+        userId: schedule.userId, // userId is already a string
         taskId: schedule.taskId._id,
         scheduleId: schedule._id,
         type: 'reminder',
@@ -103,7 +104,7 @@ class SchedulerService {
       });
 
       await alert.save();
-      console.log(`Created alert for task "${schedule.taskId.name}" for user ${schedule.userId.username}`);
+      console.log(`Created alert for task "${schedule.taskId.name}" for user ${schedule.userId}`);
 
     } catch (error) {
       console.error('Error creating alert:', error);
@@ -123,8 +124,7 @@ class SchedulerService {
       .populate({
         path: 'taskId',
         match: { status: { $nin: ['completed'] } }
-      })
-      .populate('userId', 'username email');
+      });
 
       for (const schedule of overdueSchedules) {
         if (!schedule.taskId) continue; // Skip if task is completed
@@ -141,7 +141,7 @@ class SchedulerService {
 
         // Create overdue alert
         const alert = new Alert({
-          userId: schedule.userId._id,
+          userId: schedule.userId, // userId is already a string
           taskId: schedule.taskId._id,
           scheduleId: schedule._id,
           type: 'overdue',
@@ -151,7 +151,7 @@ class SchedulerService {
         });
 
         await alert.save();
-        console.log(`Created overdue alert for task "${schedule.taskId.name}" for user ${schedule.userId.username}`);
+        console.log(`Created overdue alert for task "${schedule.taskId.name}" for user ${schedule.userId}`);
       }
 
     } catch (error) {

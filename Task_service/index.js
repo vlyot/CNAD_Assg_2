@@ -22,6 +22,18 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.use(express.json());
 
+// Database connection check middleware
+app.use((req, res, next) => {
+  if (mongoose.connection.readyState !== 1) {
+    console.error('[MongoDB] Not connected. ReadyState:', mongoose.connection.readyState);
+    return res.status(503).json({
+      message: 'Database connection unavailable',
+      readyState: mongoose.connection.readyState
+    });
+  }
+  next();
+});
+
 // Routes
 app.use('/api/tasks', taskRoutes);
 
@@ -34,7 +46,7 @@ app.get('/health', (req, res) => {
 connectDB().then(() => {
   app.listen(PORT, () => {
     console.log(`Task Service running on port ${PORT}`);
-    
+
     // Start the scheduler after a short delay to ensure DB is ready
     setTimeout(() => {
       schedulerService.start();

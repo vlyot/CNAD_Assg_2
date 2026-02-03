@@ -2,6 +2,8 @@
 const Task = require('../models/task.model');
 const Schedule = require('../models/schedule.model');
 const Alert = require('../models/alert.model');
+// Load User stub model to satisfy Mongoose references
+const User = require('../models/user.model');
 
 // Get all tasks
 exports.getAllTasks = async (req, res) => {
@@ -128,57 +130,20 @@ exports.updateTaskStatus = async (req, res) => {
   }
 };
 
-// Get user's timetable
-/*exports.getUserTimetable = async (req, res) => {
-  try {
-    const { userId } = req.params;
-    const { date } = req.query;
-    
-    const targetDate = date ? new Date(date) : new Date();
-    const dayOfWeek = targetDate.getDay() === 0 ? 7 : targetDate.getDay(); // Convert Sunday to 7
-    
-    const schedules = await Schedule.find({
-      $or: [
-        { userId: userId },  // User-specific schedules
-        { userId: null },   // General schedules for all users
-        { userId: { $exists: false } }  // Schedules without userId field
-      ],
-      isActive: true,
-      days: { $in: [dayOfWeek] },
-      $or: [
-        { startDate: { $lte: targetDate } },
-        { startDate: { $exists: false } }
-      ],
-      $or: [
-        { endDate: { $gte: targetDate } },
-        { endDate: { $exists: false } }
-      ]
-    })
-    .populate({
-      path: 'taskId',
-      populate: [
-        { path: 'assignedTo', select: 'username email' },
-        { path: 'createdBy', select: 'username email' }
-      ]
-    })
-    .sort({ time: 1 });
-    
-    res.status(200).json(schedules);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};*/
-
-// Added this part for
+// Get user's timetable for a specific date
 exports.getUserTimetable = async (req, res) => {
   try {
     const { userId } = req.params;
     const { date } = req.query;
 
+    console.log(`[getUserTimetable] Fetching for userId: ${userId}, date: ${date}`);
+
     const targetDate = date ? new Date(date) : new Date();
     const dayOfWeek = targetDate.getDay() === 0 ? 7 : targetDate.getDay(); // Sun -> 7
 
-    const schedules = await Schedule.find({
+    console.log(`[getUserTimetable] Target date: ${targetDate}, Day of week: ${dayOfWeek}`);
+
+    const query = {
       isActive: true,
       days: { $in: [dayOfWeek] },
       $and: [
@@ -205,14 +170,54 @@ exports.getUserTimetable = async (req, res) => {
           ]
         }
       ]
-    })
-    .populate('taskId')   // ✅ only populate Task (Task model exists in this service)
-    .sort({ time: 1 });
+    };
 
-    res.status(200).json(schedules);
+    console.log('[getUserTimetable] Executing query...');
+
+    // Step 1: Find schedules without populate first
+    const schedulesRaw = await Schedule.find(query).sort({ time: 1 });
+    console.log(`[getUserTimetable] Found ${schedulesRaw.length} schedules (before populate)`);
+
+    if (schedulesRaw.length === 0) {
+      console.log('[getUserTimetable] No schedules found, returning empty array');
+      return res.status(200).json([]);
+    }
+
+    // Step 2: Try to populate
+    let schedules;
+    try {
+      console.log('[getUserTimetable] Attempting to populate taskId...');
+      schedules = await Schedule.find(query)
+        .populate('taskId')
+        .sort({ time: 1 });
+      console.log(`[getUserTimetable] Populate successful, got ${schedules.length} schedules`);
+    } catch (populateError) {
+      console.error('[getUserTimetable] Populate failed:', populateError.message);
+      // Fallback: return schedules without populated taskId
+      console.log('[getUserTimetable] Returning schedules without populated task data');
+      schedules = schedulesRaw;
+    }
+
+    // Step 3: Filter out schedules with null taskId (if populate failed)
+    const validSchedules = schedules.filter(s => s.taskId);
+    if (validSchedules.length < schedules.length) {
+      console.warn(`[getUserTimetable] ${schedules.length - validSchedules.length} schedules have null/invalid taskId`);
+    }
+
+    console.log(`[getUserTimetable] Returning ${validSchedules.length} valid schedules`);
+    res.status(200).json(validSchedules);
+
   } catch (error) {
-    console.error("getUserTimetable error:", error);
-    res.status(500).json({ message: error.message });
+    console.error("[getUserTimetable] Critical error:", error);
+    console.error("[getUserTimetable] Stack:", error.stack);
+    console.error("[getUserTimetable] Error name:", error.name);
+    console.error("[getUserTimetable] Error code:", error.code);
+    res.status(500).json({
+      message: error.message,
+      name: error.name,
+      code: error.code,
+      stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
+    });
   }
 };
 
@@ -245,9 +250,8 @@ exports.createAlert = async (req, res) => {
     
     const populatedAlert = await Alert.findById(alert._id)
       .populate('taskId', 'name description category')
-      .populate('scheduleId', 'time days')
-      .populate('userId', 'username email');
-    
+      .populate('scheduleId', 'time days');
+
     res.status(201).json(populatedAlert);
   } catch (error) {
     res.status(400).json({ message: error.message });
