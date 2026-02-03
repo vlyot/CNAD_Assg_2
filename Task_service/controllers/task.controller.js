@@ -324,7 +324,9 @@ exports.snoozeAlert = async (req, res) => {
         snoozedUntil: alert.snoozedUntil,
         snoozeCount: alert.snoozeCount,
         isVisible: alert.isVisible,
-        status: alert.status
+        status: alert.status,
+        taskName: alert.title,
+        taskIcon: alert.taskIcon || '📋'
       }
     });
   } catch (error) {

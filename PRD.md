@@ -228,6 +228,44 @@
 
 ---
 
+### Alert System Architecture (Phase 2-3 - Real-Time Delivery) ✅ COMPLETE
+
+**Implemented:** February 2026
+
+**WebSocket Infrastructure:**
+- Server: `ws://localhost:3002/ws` (embedded in Task Service)
+- Staff connection: `?type=staff` (broadcasts to all connected staff)
+- Resident connection: `?type=resident&userId={userId}` (1:1 targeted delivery)
+- Event types: `ALERT_CREATED`, `ALERT_VISIBLE`, `ALERT_UPDATED`, `CONNECTED`
+
+**Resident Alert Flow:**
+- AlarmModal appears automatically when task becomes due
+- Scheduler emits `ALERT_VISIBLE` event immediately upon alert creation
+- Modal displays: task icon, task name, scheduled time, current time
+- Snooze button disabled after first use (enforced by `canSnooze()` method)
+- Complete button marks task done and closes modal
+- After snooze expires (15 min), modal reappears with snooze disabled
+
+**Staff Dashboard Integration:**
+- StaffAlertsPanel component in right sidebar
+- Real-time overdue alerts via WebSocket (15+ min late)
+- Connection status indicator: "● Live" (green) or "● Polling" (yellow)
+- Fallback polling: 30s when disconnected, 120s when WebSocket active
+- Acknowledge/Dismiss actions broadcast `ALERT_UPDATED` to all staff
+
+**Reliability Features:**
+- Exponential backoff reconnection (5 attempts, max 30s delay)
+- Duplicate alert prevention via `_id` checking
+- Graceful degradation to REST API polling if WebSocket unavailable
+- Alert persistence in MongoDB (no data loss during connection drops)
+
+**Data Model Enhancement:**
+- Added `taskIcon` field to Alert model (default: '📋')
+- Icons populated from Task model during alert creation
+- Included in all WebSocket payloads and API responses
+
+---
+
 ### 1. Task Overload Prevention
 
 **Question:** Should users see ALL upcoming tasks, or only current + next 2-3?

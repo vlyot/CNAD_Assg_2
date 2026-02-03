@@ -39,6 +39,10 @@ const alertSchema = new mongoose.Schema({
     type: Date,
     required: true
   },
+  taskIcon: {
+    type: String,
+    default: '📋'
+  },
   status: {
     type: String,
     enum: ['pending', 'sent', 'acknowledged', 'dismissed', 'snoozed'],

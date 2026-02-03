@@ -103,11 +103,15 @@ class SchedulerService {
         type: 'reminder',
         title: `Task Reminder: ${schedule.taskId.name}`,
         message: `It's time to ${schedule.taskId.name.toLowerCase()}. ${schedule.taskId.description}`,
-        scheduledTime: now
+        scheduledTime: now,
+        taskIcon: schedule.taskId.icon || '📋'
       });
 
       await alert.save();
       console.log(`Created alert for task "${schedule.taskId.name}" for user ${schedule.userId}`);
+
+      // Emit WebSocket event to resident tablet
+      notificationService.emitResidentAlert(schedule.userId, alert);
 
     } catch (error) {
       console.error('Error creating alert:', error);
@@ -151,6 +155,7 @@ class SchedulerService {
           title: `Task Overdue: ${schedule.taskId.name}`,
           message: `You missed your scheduled task: ${schedule.taskId.name}. Please complete it as soon as possible.`,
           scheduledTime: now,
+          taskIcon: schedule.taskId.icon || '📋',
           isStaffNotified: true
         });
 
