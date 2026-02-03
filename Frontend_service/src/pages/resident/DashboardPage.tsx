@@ -9,6 +9,7 @@ import { AlarmModal } from '@/components/resident/AlarmModal';
 import { useTabletAuth } from '@/context/TabletAuthContext';
 import type { AlarmData } from '@/types/alert';
 import type { TabletTask } from '@/types/resident';
+// import { TableRow } from '@/components/ui/table';
 
 // Helper function to get icon for task category
 const getTaskIcon = (category: string): string => {
@@ -39,18 +40,18 @@ const getTaskStatus = (taskStatus: string, scheduledTime: string): TabletTask['s
   return 'upcoming';
 };
 
-// Helper function to transform schedule data to TabletTask format
-const transformScheduleToTabletTask = (schedule: any): TabletTask => {
-  const task = schedule.taskId;
-  const status = getTaskStatus(task.status || 'pending', schedule.time);
-  
+const transformScheduleToTabletTask = (row: any): TabletTask => {
+  const embedded = row.task || {};
+
   return {
-    id: schedule._id,
-    name: task.name,
-    icon: getTaskIcon(task.category),
-    scheduledTime: schedule.time,
-    completedTime: task.status === 'completed' ? schedule.time : undefined,
-    status,
+    id: row._id,                 // row id
+    taskId: row.taskItemId,      // embedded task id
+    scheduleId: row.scheduleId,
+    name: embedded.name || "Untitled Task",
+    icon: getTaskIcon(embedded.category || "other"),
+    scheduledTime: row.time,
+    completedTime: embedded.status === "completed" ? row.time : undefined,
+    status: getTaskStatus(embedded.status || "pending", row.time),
   };
 };
 
@@ -89,15 +90,32 @@ export function ResidentDashboardPage() {
         setError(null);
         
         // For demo purposes, use user1's ID. In real app, this would come from currentUser
-        const userId = currentUser.id || '507f1f77bcf86cd799439011';
-        const today = new Date().toISOString().split('T')[0];
+        // const userId = currentUser.id || '507f1f77bcf86cd799439011';
+        // const today = new Date().toISOString().split('T')[0];
+
+        const residentId =
+          (currentUser as any)?.userId ||
+          (currentUser as any)?._id ||
+          (currentUser as any)?.id ||
+          null;
+
+        if (!residentId) {
+          throw new Error("Resident ID not found in currentUser");
+        }
+
+        const today = new Date().toISOString().split("T")[0]
         
         const response = await fetch(
-          `http://localhost:3002/api/tasks/user/${userId}/timetable?date=${today}`
+          `http://localhost:3002/api/tasks/user/${residentId}/timetable?date=${today}`
         );
         
-        if (!response.ok) {
+        /*if (!response.ok) {
           throw new Error('Failed to fetch tasks');
+        }*/
+
+        if (!response.ok) {
+          const text = await response.text().catch(() => "");
+          throw new Error(`Failed to fetch tasks (${response.status}): ${text}`);
         }
         
         const schedules = await response.json();
@@ -138,6 +156,7 @@ export function ResidentDashboardPage() {
     setAlarmOpen(true);
   }, []);
 
+  /*
   const handleSnooze = useCallback(async () => {
     if (!alarmData) return;
     
@@ -145,6 +164,9 @@ export function ResidentDashboardPage() {
       // Find the task corresponding to this alarm
       const task = tasks.find(t => t.name === alarmData.taskName);
       if (!task) return;
+
+      const task = tasks.find((t) => t.name === alarmData.taskName);
+      if (!task) throw new Error("Task not found in local state");
       
       // Get the task ID from the schedule (task.id is actually schedule.id)
       // We need to find the actual task ID from the schedule data
@@ -178,7 +200,34 @@ export function ResidentDashboardPage() {
       setAlarmOpen(false);
     }
   }, [alarmData, tasks]);
+  */
 
+  // Added this part to try
+  const handleSnooze = useCallback(async () => {
+    if (!alarmData) return;
+  
+    try {
+      const task = tasks.find(t => t.name === alarmData.taskName);
+      if (!task) throw new Error('Task not found');
+  
+      const response = await fetch(`http://localhost:3002/api/tasks/schedules/${task.scheduleId}/tasks/${task.taskId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'snoozed' }),
+      });
+  
+      if (!response.ok) throw new Error('Failed to snooze task');
+  
+      // Better than reload: re-fetch tasks
+      window.location.reload();
+    } catch (err) {
+      console.error('Error snoozing task:', err);
+    } finally {
+      setAlarmOpen(false);
+    }
+  }, [alarmData, tasks]);  
+
+  /*
   const handleComplete = useCallback(async () => {
     if (!alarmData) return;
     
@@ -218,6 +267,30 @@ export function ResidentDashboardPage() {
       setAlarmOpen(false);
     }
   }, [alarmData, tasks]);
+  */
+
+  const handleComplete = useCallback(async () => {
+    if (!alarmData) return;
+  
+    try {
+      const task = tasks.find(t => t.name === alarmData.taskName);
+      if (!task) throw new Error('Task not found');
+  
+      const response = await fetch(`http://localhost:3002/api/tasks/schedules/${task.scheduleId}/tasks/${task.taskId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'completed' }),
+      });
+  
+      if (!response.ok) throw new Error('Failed to complete task');
+  
+      window.location.reload();
+    } catch (err) {
+      console.error('Error completing task:', err);
+    } finally {
+      setAlarmOpen(false);
+    }
+  }, [alarmData, tasks]);  
 
   useEffect(() => {
     const timer = setInterval(() => {

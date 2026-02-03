@@ -10,6 +10,9 @@ export type TaskStatus = 'completed' | 'upcoming' | 'due_now' | 'overdue'
 
 export interface TabletTask {
   id: string
+  // Added this part
+  taskId: string
+  scheduleId: string // Added this
   name: string
   icon: string
   scheduledTime: string

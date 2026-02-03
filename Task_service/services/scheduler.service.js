@@ -56,7 +56,7 @@ class SchedulerService {
         nextTrigger: { $lte: oneMinuteFromNow, $gte: now }
       })
       .populate('taskId')
-      .populate('userId', 'username email');
+      // .populate('userId', 'username email');
 
       for (const schedule of dueSchedules) {
         await this.createAlertForSchedule(schedule, now);
@@ -91,10 +91,14 @@ class SchedulerService {
         return; // Alert already created
       }
 
+      // ✅ prefer embedded task
+      const taskName = schedule.task?.name || schedule.taskId?.name || "Task";
+      const taskDesc = schedule.task?.description || schedule.taskId?.description || "";
+
       // Create new alert
       const alert = new Alert({
-        userId: schedule.userId._id,
-        taskId: schedule.taskId._id,
+        userId: schedule.userId,
+        taskId: schedule.taskId?.id || schedule.taskId,
         scheduleId: schedule._id,
         type: 'reminder',
         title: `Task Reminder: ${schedule.taskId.name}`,
@@ -124,7 +128,8 @@ class SchedulerService {
         path: 'taskId',
         match: { status: { $nin: ['completed'] } }
       })
-      .populate('userId', 'username email');
+      // .populate('userId', 'username email');
+      .populate('taskId')
 
       for (const schedule of overdueSchedules) {
         if (!schedule.taskId) continue; // Skip if task is completed
