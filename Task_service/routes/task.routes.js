@@ -6,9 +6,12 @@ const taskController = require('../controllers/task.controller');
 // Schedule and Timetable routes
 router.get('/user/:userId/timetable', taskController.getUserTimetable);
 
-// Alert routes
+// Alert routes (order matters: specific routes before parameterized routes)
+router.get('/alerts/staff', taskController.getStaffAlerts);
 router.get('/user/:userId/alerts', taskController.getUserAlerts);
+router.get('/user/:userId/snooze-stats', taskController.getSnoozeStats);
 router.post('/alerts', taskController.createAlert);
+router.post('/alerts/:alertId/snooze', taskController.snoozeAlert);
 router.patch('/alerts/:id/acknowledge', taskController.acknowledgeAlert);
 router.patch('/alerts/:id/dismiss', taskController.dismissAlert);
 

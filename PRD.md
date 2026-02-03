@@ -198,6 +198,36 @@
 
 ## Key Design Decisions
 
+### Alert System Architecture (Phase 1 - Backend)
+
+**Implemented:** February 2026
+
+**Snooze Mechanism:**
+- 15-minute fixed duration (no user choice to reduce complexity)
+- 1× limit per task (enforced at schema level: `snoozeCount.max = 1`)
+- Alert status lifecycle: `pending` → `snoozed` → `pending` (reappear after expiry)
+- Database fields: `snoozeCount`, `snoozedUntil`, `isVisible`
+- Scheduler checks snooze expiry every 60 seconds
+
+**Staff Notifications:**
+- Overdue threshold: 15 minutes (aligned with PRD Section 4 requirement)
+- Staff dashboard shows only overdue alerts (`isStaffNotified=true`)
+- Alert types: 'reminder' (due now), 'overdue' (15+ min late), 'missed' (failed retries), 'snoozed'
+- Dismissed alerts removed from staff feed but retained in database for analytics
+
+**Abuse Detection:**
+- Snooze statistics endpoint tracks usage per user
+- Warning threshold: >50% snooze rate (PRD Section 3)
+- Staff dashboard can query: `GET /api/tasks/user/:userId/snooze-stats`
+- Returns: `{ totalAlerts, snoozedAlerts, snoozeRate, needsAttention }`
+
+**API Endpoints:**
+- `POST /api/tasks/alerts/:alertId/snooze` - Snooze alert (15-min, 1× limit)
+- `GET /api/tasks/alerts/staff` - Get staff-facing alerts (overdue only)
+- `GET /api/tasks/user/:userId/snooze-stats` - Get snooze statistics
+
+---
+
 ### 1. Task Overload Prevention
 
 **Question:** Should users see ALL upcoming tasks, or only current + next 2-3?

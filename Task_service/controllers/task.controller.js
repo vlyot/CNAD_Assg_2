@@ -280,9 +280,98 @@ exports.dismissAlert = async (req, res) => {
     if (!alert) {
       return res.status(404).json({ message: 'Alert not found' });
     }
-    
+
     await alert.dismiss();
     res.status(200).json(alert);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Snooze alert (15-min postpone, 1× limit)
+exports.snoozeAlert = async (req, res) => {
+  try {
+    const { alertId } = req.params;
+
+    const alert = await Alert.findById(alertId);
+    if (!alert) {
+      return res.status(404).json({ message: 'Alert not found' });
+    }
+
+    if (!alert.canSnooze()) {
+      return res.status(400).json({
+        message: 'Alert cannot be snoozed (already snoozed or dismissed)',
+        snoozeCount: alert.snoozeCount,
+        status: alert.status
+      });
+    }
+
+    await alert.snooze();
+
+    res.status(200).json({
+      message: 'Alert snoozed for 15 minutes',
+      alert: {
+        _id: alert._id,
+        snoozedUntil: alert.snoozedUntil,
+        snoozeCount: alert.snoozeCount,
+        isVisible: alert.isVisible,
+        status: alert.status
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Get staff-facing alerts (overdue tasks only)
+exports.getStaffAlerts = async (req, res) => {
+  try {
+    const alerts = await Alert.find({
+      isStaffNotified: true,
+      status: { $nin: ['dismissed'] }
+    })
+    .populate('taskId', 'name description category')
+    .populate('scheduleId', 'time days')
+    .sort({ createdAt: -1 })
+    .limit(50);
+
+    res.status(200).json(alerts);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Get snooze statistics for a user (abuse detection)
+exports.getSnoozeStats = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { startDate, endDate } = req.query;
+
+    const query = { userId };
+    if (startDate || endDate) {
+      query.createdAt = {};
+      if (startDate) query.createdAt.$gte = new Date(startDate);
+      if (endDate) query.createdAt.$lte = new Date(endDate);
+    }
+
+    const totalAlerts = await Alert.countDocuments(query);
+    const snoozedAlerts = await Alert.countDocuments({
+      ...query,
+      snoozeCount: { $gt: 0 }
+    });
+
+    const snoozeRate = totalAlerts > 0
+      ? Math.round((snoozedAlerts / totalAlerts) * 100)
+      : 0;
+
+    res.status(200).json({
+      userId,
+      totalAlerts,
+      snoozedAlerts,
+      snoozeRate,
+      warningThreshold: 50,
+      needsAttention: snoozeRate > 50
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

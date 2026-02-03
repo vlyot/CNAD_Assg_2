@@ -24,10 +24,12 @@ class SchedulerService {
     // Check for due tasks every minute
     this.intervalId = setInterval(async () => {
       await this.checkAndCreateAlerts();
+      await this.checkSnoozeExpiry();
     }, 60000); // 1 minute
 
     // Run immediately on start
     this.checkAndCreateAlerts();
+    this.checkSnoozeExpiry();
   }
 
   // Stop the scheduler
@@ -114,12 +116,12 @@ class SchedulerService {
   // Check for overdue tasks and create alerts
   async checkOverdueTasks(now) {
     try {
-      const fiveMinutesAgo = new Date(now.getTime() - 300000); // 5 minutes ago
+      const fifteenMinutesAgo = new Date(now.getTime() - 900000); // 15 minutes ago
 
-      // Find schedules that should have triggered 5 minutes ago but task is not completed
+      // Find schedules that should have triggered 15 minutes ago but task is not completed
       const overdueSchedules = await Schedule.find({
         isActive: true,
-        lastTriggered: { $lte: fiveMinutesAgo }
+        lastTriggered: { $lte: fifteenMinutesAgo }
       })
       .populate({
         path: 'taskId',
@@ -134,20 +136,21 @@ class SchedulerService {
           scheduleId: schedule._id,
           type: 'overdue',
           status: { $nin: ['acknowledged', 'dismissed'] },
-          createdAt: { $gte: fiveMinutesAgo }
+          createdAt: { $gte: fifteenMinutesAgo }
         });
 
         if (existingOverdueAlert) continue;
 
-        // Create overdue alert
+        // Create overdue alert with staff notification flag
         const alert = new Alert({
-          userId: schedule.userId, // userId is already a string
+          userId: schedule.userId,
           taskId: schedule.taskId._id,
           scheduleId: schedule._id,
           type: 'overdue',
           title: `Task Overdue: ${schedule.taskId.name}`,
           message: `You missed your scheduled task: ${schedule.taskId.name}. Please complete it as soon as possible.`,
-          scheduledTime: now
+          scheduledTime: now,
+          isStaffNotified: true
         });
 
         await alert.save();
@@ -156,6 +159,31 @@ class SchedulerService {
 
     } catch (error) {
       console.error('Error checking overdue tasks:', error);
+    }
+  }
+
+  // Check for snoozed alerts that should reappear
+  async checkSnoozeExpiry() {
+    try {
+      const now = new Date();
+
+      // Find alerts where snooze period ended
+      const expiredSnoozes = await Alert.find({
+        status: 'snoozed',
+        snoozedUntil: { $lte: now },
+        isVisible: false
+      });
+
+      for (const alert of expiredSnoozes) {
+        await alert.reappearAfterSnooze();
+        console.log(`Alert ${alert._id} reappeared after snooze for user ${alert.userId}`);
+      }
+
+      if (expiredSnoozes.length > 0) {
+        console.log(`Checked snooze expiry: ${expiredSnoozes.length} alerts reappeared`);
+      }
+    } catch (error) {
+      console.error('Error checking snooze expiry:', error);
     }
   }
 
