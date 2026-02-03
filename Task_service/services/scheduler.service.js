@@ -4,6 +4,7 @@ const Alert = require('../models/alert.model');
 const Task = require('../models/task.model');
 // Load User stub model to satisfy Mongoose references
 const User = require('../models/user.model');
+const notificationService = require('./notification.service');
 
 class SchedulerService {
   constructor() {
@@ -155,6 +156,9 @@ class SchedulerService {
 
         await alert.save();
         console.log(`Created overdue alert for task "${schedule.taskId.name}" for user ${schedule.userId}`);
+
+        // Emit WebSocket event to staff dashboard
+        notificationService.emitStaffAlert(alert);
       }
 
     } catch (error) {
@@ -177,6 +181,9 @@ class SchedulerService {
       for (const alert of expiredSnoozes) {
         await alert.reappearAfterSnooze();
         console.log(`Alert ${alert._id} reappeared after snooze for user ${alert.userId}`);
+
+        // Emit WebSocket event to resident tablet
+        notificationService.emitResidentAlert(alert.userId, alert);
       }
 
       if (expiredSnoozes.length > 0) {

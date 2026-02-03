@@ -4,6 +4,7 @@ const Schedule = require('../models/schedule.model');
 const Alert = require('../models/alert.model');
 // Load User stub model to satisfy Mongoose references
 const User = require('../models/user.model');
+const notificationService = require('../services/notification.service');
 
 // Get all tasks
 exports.getAllTasks = async (req, res) => {
@@ -265,8 +266,12 @@ exports.acknowledgeAlert = async (req, res) => {
     if (!alert) {
       return res.status(404).json({ message: 'Alert not found' });
     }
-    
+
     await alert.acknowledge();
+
+    // Emit WebSocket event to notify staff dashboards
+    notificationService.emitAlertUpdate(alert._id, alert.status);
+
     res.status(200).json(alert);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -282,6 +287,10 @@ exports.dismissAlert = async (req, res) => {
     }
 
     await alert.dismiss();
+
+    // Emit WebSocket event to notify staff dashboards
+    notificationService.emitAlertUpdate(alert._id, alert.status);
+
     res.status(200).json(alert);
   } catch (error) {
     res.status(500).json({ message: error.message });

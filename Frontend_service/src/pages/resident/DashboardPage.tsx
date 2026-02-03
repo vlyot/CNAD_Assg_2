@@ -7,6 +7,7 @@ import { ResidentHeader } from '@/components/resident/ResidentHeader';
 import { TaskCard } from '@/components/resident/TaskCard';
 import { AlarmModal } from '@/components/resident/AlarmModal';
 import { useTabletAuth } from '@/context/TabletAuthContext';
+import { useWebSocketAlerts } from '@/hooks/useWebSocketAlerts';
 import type { AlarmData } from '@/types/alert';
 import type { TabletTask } from '@/types/resident';
 
@@ -61,9 +62,13 @@ export function ResidentDashboardPage() {
   const [tasks, setTasks] = useState<TabletTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isSnoozing, setIsSnoozing] = useState(false);
   const navigate = useNavigate();
 
   const { currentUser, isAuthenticated, isLoading, tabletConfig } = useTabletAuth();
+
+  // WebSocket connection for real-time alerts
+  const { alerts: wsAlerts } = useWebSocketAlerts('resident', currentUser?.id);
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -127,6 +132,26 @@ export function ResidentDashboardPage() {
     }
   }, [isAuthenticated, currentUser]);
 
+  // Show modal when WebSocket alert arrives
+  useEffect(() => {
+    if (wsAlerts.length > 0) {
+      const latestAlert = wsAlerts[0];
+      // Determine icon based on task name or default
+      const icon = getTaskIcon('other');
+
+      setAlarmData({
+        _id: latestAlert._id,
+        taskName: latestAlert.taskName,
+        taskIcon: icon,
+        scheduledTime: latestAlert.scheduledTime,
+        canSnooze: latestAlert.canSnooze,
+        snoozedUntil: latestAlert.snoozedUntil,
+        message: latestAlert.message
+      });
+      setAlarmOpen(true);
+    }
+  }, [wsAlerts]);
+
   // Simulates a cron-triggered alarm by clicking a task card.
   // TODO: Replace with alert service polling/WebSocket when ready.
   const handleTaskClick = useCallback((task: TabletTask) => {
@@ -134,50 +159,47 @@ export function ResidentDashboardPage() {
       taskName: task.name,
       taskIcon: task.icon,
       scheduledTime: task.scheduledTime,
+      canSnooze: true
     });
     setAlarmOpen(true);
   }, []);
 
   const handleSnooze = useCallback(async () => {
-    if (!alarmData) return;
-    
+    if (!alarmData || !alarmData._id) {
+      console.warn('No alert ID available for snooze');
+      setAlarmOpen(false);
+      return;
+    }
+
+    setIsSnoozing(true);
+
     try {
-      // Find the task corresponding to this alarm
-      const task = tasks.find(t => t.name === alarmData.taskName);
-      if (!task) return;
-      
-      // Get the task ID from the schedule (task.id is actually schedule.id)
-      // We need to find the actual task ID from the schedule data
-      const userId = currentUser?.id || '507f1f77bcf86cd799439011';
-      const scheduleResponse = await fetch(`http://localhost:3002/api/tasks/user/${userId}/timetable?date=${new Date().toISOString().split('T')[0]}`);
-      const schedules = await scheduleResponse.json();
-      const schedule = schedules.find((s: any) => s._id === task.id);
-      
-      if (!schedule || !schedule.taskId?._id) {
-        throw new Error('Task not found');
-      }
-      
-      // Update task status to snoozed
-      const response = await fetch(`http://localhost:3002/api/tasks/${schedule.taskId._id}/status`, {
-        method: 'PATCH',
+      // Call snooze API endpoint
+      const response = await fetch(`http://localhost:3002/api/tasks/alerts/${alarmData._id}/snooze`, {
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ status: 'snoozed' }),
       });
-      
+
       if (!response.ok) {
-        throw new Error('Failed to snooze task');
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to snooze alert');
       }
-      
-      // Refresh tasks
-      window.location.reload();
-    } catch (err) {
-      console.error('Error snoozing task:', err);
-    } finally {
+
+      const result = await response.json();
+      console.log('Alert snoozed successfully:', result);
+
+      // Close modal
       setAlarmOpen(false);
+      setAlarmData(null);
+    } catch (err) {
+      console.error('Error snoozing alert:', err);
+      alert(`Failed to snooze: ${(err as Error).message}`);
+    } finally {
+      setIsSnoozing(false);
     }
-  }, [alarmData, tasks]);
+  }, [alarmData]);
 
   const handleComplete = useCallback(async () => {
     if (!alarmData) return;
@@ -287,6 +309,7 @@ export function ResidentDashboardPage() {
         alarm={alarmData}
         onSnooze={handleSnooze}
         onComplete={handleComplete}
+        isSnoozing={isSnoozing}
       />
     </div>
   );
