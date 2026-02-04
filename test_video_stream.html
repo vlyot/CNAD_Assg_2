@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Stream Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .connected { background-color: #d4edda; color: #155724; }
+        .disconnected { background-color: #f8d7da; color: #721c24; }
+        .streaming { background-color: #cce5ff; color: #004085; }
+        .controls {
+            margin: 20px 0;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .start-btn { background-color: #28a745; color: white; }
+        .stop-btn { background-color: #dc3545; color: white; }
+        .test-btn { background-color: #007bff; color: white; }
+        #videoContainer {
+            border: 2px solid #ccc;
+            border-radius: 5px;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f8f9fa;
+        }
+        #videoImage {
+            max-width: 100%;
+            max-height: 480px;
+        }
+        .logs {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 10px;
+            height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Video Stream Test - Kitchen Monitoring</h1>
+    
+    <div id="connectionStatus" class="status disconnected">
+        Disconnected from video service
+    </div>
+    
+    <div id="streamStatus" class="status">
+        Not streaming
+    </div>
+    
+    <div class="controls">
+        <button id="connectBtn" class="test-btn">Connect WebSocket</button>
+        <button id="startStreamBtn" class="start-btn" disabled>Start Stream</button>
+        <button id="stopStreamBtn" class="stop-btn" disabled>Stop Stream</button>
+        <button id="testHistoryBtn" class="test-btn" disabled>Test History</button>
+    </div>
+    
+    <div id="videoContainer">
+        <div id="placeholder">No video feed - click "Connect WebSocket" then "Start Stream"</div>
+        <img id="videoImage" style="display: none;" alt="Video Feed">
+    </div>
+    
+    <h3>Connection Logs:</h3>
+    <div id="logs" class="logs"></div>
+    
+    <script>
+        let ws = null;
+        let isStreaming = false;
+        let frameCount = 0;
+        
+        const connectionStatus = document.getElementById('connectionStatus');
+        const streamStatus = document.getElementById('streamStatus');
+        const connectBtn = document.getElementById('connectBtn');
+        const startStreamBtn = document.getElementById('startStreamBtn');
+        const stopStreamBtn = document.getElementById('stopStreamBtn');
+        const testHistoryBtn = document.getElementById('testHistoryBtn');
+        const videoImage = document.getElementById('videoImage');
+        const placeholder = document.getElementById('placeholder');
+        const logs = document.getElementById('logs');
+        
+        function log(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            logs.innerHTML += `[${timestamp}] ${message}<br>`;
+            logs.scrollTop = logs.scrollHeight;
+        }
+        
+        function updateConnectionStatus(connected) {
+            if (connected) {
+                connectionStatus.textContent = 'Connected to video service';
+                connectionStatus.className = 'status connected';
+                connectBtn.textContent = 'Disconnect';
+                startStreamBtn.disabled = false;
+                testHistoryBtn.disabled = false;
+            } else {
+                connectionStatus.textContent = 'Disconnected from video service';
+                connectionStatus.className = 'status disconnected';
+                connectBtn.textContent = 'Connect WebSocket';
+                startStreamBtn.disabled = true;
+                stopStreamBtn.disabled = true;
+                testHistoryBtn.disabled = true;
+            }
+        }
+        
+        function updateStreamStatus(streaming) {
+            isStreaming = streaming;
+            if (streaming) {
+                streamStatus.textContent = 'Streaming active - receiving frames';
+                streamStatus.className = 'status streaming';
+                startStreamBtn.disabled = true;
+                stopStreamBtn.disabled = false;
+            } else {
+                streamStatus.textContent = 'Not streaming';
+                streamStatus.className = 'status';
+                startStreamBtn.disabled = false;
+                stopStreamBtn.disabled = true;
+                videoImage.style.display = 'none';
+                placeholder.style.display = 'block';
+            }
+        }
+        
+        function connectWebSocket() {
+            if (ws) {
+                ws.close();
+                return;
+            }
+            
+            log('Connecting to WebSocket at ws://localhost:3005...');
+            
+            try {
+                ws = new WebSocket('ws://localhost:3005');
+                
+                ws.onopen = function() {
+                    log('WebSocket connection opened successfully');
+                    updateConnectionStatus(true);
+                };
+                
+                ws.onmessage = function(event) {
+                    try {
+                        const data = JSON.parse(event.data);
+                        log(`Received: ${data.type}`);
+                        
+                        switch(data.type) {
+                            case 'stream_started':
+                                log('Stream started successfully');
+                                updateStreamStatus(true);
+                                break;
+                                
+                            case 'stream_stopped':
+                                log('Stream stopped');
+                                updateStreamStatus(false);
+                                break;
+                                
+                            case 'video_frame':
+                                frameCount++;
+                                log(`Frame ${frameCount}: Displaying video frame`);
+                                videoImage.src = `data:image/svg+xml;base64,${data.data}`;
+                                videoImage.style.display = 'block';
+                                placeholder.style.display = 'none';
+                                break;
+                                
+                            case 'detection_history':
+                                log(`Detection history: ${data.data.length} records`);
+                                console.log('Detection History:', data.data);
+                                break;
+                                
+                            case 'error':
+                                log(`Error: ${data.message}`);
+                                break;
+                                
+                            default:
+                                log(`Unknown message type: ${data.type}`);
+                        }
+                    } catch (error) {
+                        log(`Error parsing message: ${error.message}`);
+                    }
+                };
+                
+                ws.onclose = function() {
+                    log('WebSocket connection closed');
+                    updateConnectionStatus(false);
+                    updateStreamStatus(false);
+                    ws = null;
+                };
+                
+                ws.onerror = function(error) {
+                    log(`WebSocket error: ${error}`);
+                    updateConnectionStatus(false);
+                };
+                
+            } catch (error) {
+                log(`Failed to connect: ${error.message}`);
+            }
+        }
+        
+        function startStream() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                log('Sending start_stream command...');
+                ws.send(JSON.stringify({ type: 'start_stream' }));
+            } else {
+                log('WebSocket not connected');
+            }
+        }
+        
+        function stopStream() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                log('Sending stop_stream command...');
+                ws.send(JSON.stringify({ type: 'stop_stream' }));
+            } else {
+                log('WebSocket not connected');
+            }
+        }
+        
+        function testHistory() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                log('Requesting detection history...');
+                ws.send(JSON.stringify({ type: 'get_detection_history' }));
+            } else {
+                log('WebSocket not connected');
+            }
+        }
+        
+        // Event listeners
+        connectBtn.addEventListener('click', connectWebSocket);
+        startStreamBtn.addEventListener('click', startStream);
+        stopStreamBtn.addEventListener('click', stopStream);
+        testHistoryBtn.addEventListener('click', testHistory);
+        
+        // Initial log
+        log('Video stream test page loaded');
+        log('Click "Connect WebSocket" to begin testing');
+    </script>
+</body>
+</html>
