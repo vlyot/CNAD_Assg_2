@@ -122,6 +122,25 @@ exports.getResidentSchedule = async (req, res) => {
   try {
     const { userId, isActive } = req.query;
 
+    // Lazy-init: guarantee at least one active schedule doc exists for this user.
+    // $setOnInsert is a no-op when the doc already exists.
+    if (userId) {
+      await Schedule.findOneAndUpdate(
+        { userId, isActive: true },
+        {
+          $setOnInsert: {
+            userId,
+            type: 'daily',
+            time: '00:00',
+            days: [1, 2, 3, 4, 5, 6, 7],
+            isActive: true,
+            schedule: [],
+          },
+        },
+        { upsert: true }
+      );
+    }
+
     const filter = {};
     if (userId) filter.userId = userId;
     if (isActive !== undefined) filter.isActive = isActive === 'true';
@@ -130,14 +149,7 @@ exports.getResidentSchedule = async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
 
-    // Optionally: always return a "displayTitle" from embedded task
-    const result = schedules.map(s => ({
-      ...s,
-      taskName: s.task?.name || "(no embedded task name)",
-      taskStatus: s.task?.status || "pending",
-    }));
-
-    res.status(200).json(result);
+    res.status(200).json(schedules);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -221,6 +233,46 @@ exports.updateEmbeddedTaskStatus = async (req, res) => {
     );
 
     if (!updated) return res.status(404).json({ message: "Schedule/task not found" });
+
+    res.status(200).json(updated);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Update time and/or days on a single embedded schedule task
+exports.updateEmbeddedTaskFields = async (req, res) => {
+  try {
+    const { scheduleId, taskItemId } = req.params;
+    const { time, days } = req.body;
+
+    if (!time && !days) {
+      return res.status(400).json({ message: "At least one of 'time' or 'days' is required" });
+    }
+
+    if (time !== undefined) {
+      if (!/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(time)) {
+        return res.status(400).json({ message: `'${time}' is not a valid time format (HH:MM)` });
+      }
+    }
+
+    if (days !== undefined) {
+      if (!Array.isArray(days) || days.length === 0 || !days.every(d => d >= 1 && d <= 7)) {
+        return res.status(400).json({ message: "days must be a non-empty array of integers 1–7" });
+      }
+    }
+
+    const setFields = {};
+    if (time !== undefined) setFields["schedule.$.time"] = time;
+    if (days !== undefined) setFields["schedule.$.days"] = days;
+
+    const updated = await Schedule.findOneAndUpdate(
+      { _id: scheduleId, "schedule._id": taskItemId },
+      { $set: setFields },
+      { new: true }
+    );
+
+    if (!updated) return res.status(404).json({ message: "Schedule or task item not found" });
 
     res.status(200).json(updated);
   } catch (error) {

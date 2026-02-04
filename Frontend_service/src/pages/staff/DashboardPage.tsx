@@ -3,7 +3,7 @@ import { StaffHeader } from '@/components/staff/StaffHeader'
 import { ResidentCard } from '@/components/staff/ResidentCard'
 import { StaffAlertsPanel } from '@/components/staff/StaffAlertsPanel'
 import type { Resident } from '@/types/staff'
-import { createTask, listTasks } from '@/services/taskService'
+import { listTasks } from '@/services/taskService'
 import * as accountService from '@/services/accountService'
 
 export function DashboardPage() {
@@ -56,23 +56,6 @@ export function DashboardPage() {
     }
   }, [])
 
-  async function handleCreateTask(
-    residentId: string,
-    payload: { name: string; description: string; scheduledTime: string }
-  ) {
-    await createTask({ userId: residentId, ...payload })
-    setResidents((prev) =>
-      prev.map((resident) =>
-        resident.id === residentId
-          ? {
-              ...resident,
-              tasksTotal: resident.tasksTotal + 1,
-            }
-          : resident
-      )
-    )
-  }
-
   return (
     <div className="min-h-screen bg-background">
       <StaffHeader />
@@ -86,7 +69,6 @@ export function DashboardPage() {
                 <ResidentCard
                   key={resident.id}
                   resident={resident}
-                  onCreateTask={handleCreateTask}
                 />
               ))}
             </div>

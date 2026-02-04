@@ -33,5 +33,6 @@ router.put('/:id', taskController.updateTask);
 router.delete('/:id', taskController.deleteTask);
 router.patch('/:id/status', taskController.updateTaskStatus);
 router.patch("/schedules/:scheduleId/tasks/:taskItemId/status", taskController.updateEmbeddedTaskStatus);
+router.patch("/schedules/:scheduleId/tasks/:taskItemId/fields", taskController.updateEmbeddedTaskFields);
 
 module.exports = router;
