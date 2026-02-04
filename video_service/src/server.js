@@ -5,12 +5,17 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import { MongoClient } from 'mongodb';
 import sharp from 'sharp';
+import { spawn } from 'child_process';
+import { EventEmitter } from 'events';
 
 dotenv.config();
 
 const app = express();
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server });
+const wss = new WebSocketServer({ 
+  server,
+  path: '/'
+});
 
 // Middleware
 app.use(cors());
@@ -35,15 +40,97 @@ async function connectToMongoDB() {
   }
 }
 
+// Start camera streaming using Node.js
+function startCameraStream() {
+  try {
+    console.log('Starting camera stream...');
+    
+    // For now, use a simulated camera feed since FFmpeg is not available
+    // In production, you would use node-webrtc or install FFmpeg
+    startTestPattern();
+    
+  } catch (error) {
+    console.error('Error starting camera stream:', error);
+    startTestPattern();
+  }
+}
+
+// Fallback test pattern generator
+function startTestPattern() {
+  console.log('Starting test pattern stream...');
+  
+  let frameCount = 0;
+  const interval = setInterval(() => {
+    if (streamClients.size === 0) {
+      console.log('No more clients, stopping test pattern');
+      clearInterval(interval);
+      return;
+    }
+
+    frameCount++;
+    
+    // Generate different test patterns based on frame count
+    let pattern = '';
+    if (frameCount % 3 === 0) {
+      // Simulate "empty kitchen" pattern
+      pattern = generateTestPattern('#4A5568', 'EMPTY KITCHEN');
+    } else if (frameCount % 3 === 1) {
+      // Simulate "preparing" pattern
+      pattern = generateTestPattern('#3182CE', 'PREPARING...');
+    } else {
+      // Simulate "completed" pattern
+      pattern = generateTestPattern('#38A169', 'DISH READY!');
+    }
+
+    const testData = {
+      type: 'video_frame',
+      data: pattern,
+      timestamp: Date.now()
+    };
+
+    console.log(`Sending frame ${frameCount} to ${streamClients.size} clients`);
+    streamClients.forEach(client => {
+      if (client.readyState === 1) {
+        client.send(JSON.stringify(testData));
+      }
+    });
+  }, 100); // 10 fps
+}
+
+// Generate a simple test pattern as base64 JPEG
+function generateTestPattern(color, text) {
+  // This is a very simple 1x1 pixel colored JPEG with text overlay
+  // In production, you'd use a proper image generation library
+  const svg = `
+    <svg width="640" height="480" xmlns="http://www.w3.org/2000/svg">
+      <rect width="640" height="480" fill="${color}"/>
+      <text x="320" y="240" font-family="Arial" font-size="24" fill="white" text-anchor="middle">
+        ${text}
+      </text>
+      <text x="320" y="270" font-family="Arial" font-size="16" fill="white" text-anchor="middle">
+        Frame: ${Date.now()}
+      </text>
+    </svg>
+  `;
+  
+  // Convert SVG to data URL (simplified approach)
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+}
+
 // WebSocket connections
 const clients = new Set();
+const streamClients = new Set();
+let ffmpegProcess = null;
+const streamEmitter = new EventEmitter();
 
-wss.on('connection', (ws) => {
-  console.log('New WebSocket client connected');
+wss.on('connection', (ws, req) => {
+  console.log('New WebSocket client connected from:', req.socket.remoteAddress);
+  console.log('WebSocket upgrade headers:', req.headers);
   clients.add(ws);
 
   ws.on('message', async (message) => {
     try {
+      console.log('Received message from client:', message.toString());
       const data = JSON.parse(message);
       
       if (data.type === 'detection_result') {
@@ -56,6 +143,26 @@ wss.on('connection', (ws) => {
         });
       } else if (data.type === 'get_detection_history') {
         await sendDetectionHistory(ws);
+      } else if (data.type === 'start_stream') {
+        console.log('Client requested to start video stream');
+        console.log('Current stream clients:', streamClients.size);
+        streamClients.add(ws);
+        if (streamClients.size === 1) {
+          console.log('Starting camera stream for first client');
+          startCameraStream();
+        }
+        ws.send(JSON.stringify({ type: 'stream_started' }));
+      } else if (data.type === 'stop_stream') {
+        console.log('Client requested to stop video stream');
+        streamClients.delete(ws);
+        if (streamClients.size === 0 && ffmpegProcess) {
+          console.log('Stopping camera stream - no more clients');
+          ffmpegProcess.kill();
+          ffmpegProcess = null;
+        }
+        ws.send(JSON.stringify({ type: 'stream_stopped' }));
+      } else {
+        console.log('Unknown message type:', data.type);
       }
     } catch (error) {
       console.error('Error processing message:', error);
@@ -66,11 +173,19 @@ wss.on('connection', (ws) => {
   ws.on('close', () => {
     console.log('Client disconnected');
     clients.delete(ws);
+    streamClients.delete(ws);
+    
+    // Stop streaming if no more clients
+    if (streamClients.size === 0 && ffmpegProcess) {
+      ffmpegProcess.kill();
+      ffmpegProcess = null;
+    }
   });
 
   ws.on('error', (error) => {
     console.error('WebSocket error:', error);
     clients.delete(ws);
+    streamClients.delete(ws);
   });
 });
 
@@ -133,8 +248,29 @@ app.get('/api/status', (req, res) => {
   res.json({
     status: 'running',
     clients: clients.size,
+    streamClients: streamClients.size,
+    streaming: ffmpegProcess !== null,
     aiProcessing: 'client-side'
   });
+});
+
+app.post('/api/start-stream', (req, res) => {
+  if (!ffmpegProcess) {
+    startCameraStream();
+    res.json({ message: 'Stream started' });
+  } else {
+    res.json({ message: 'Stream already running' });
+  }
+});
+
+app.post('/api/stop-stream', (req, res) => {
+  if (ffmpegProcess) {
+    ffmpegProcess.kill();
+    ffmpegProcess = null;
+    res.json({ message: 'Stream stopped' });
+  } else {
+    res.json({ message: 'No stream running' });
+  }
 });
 
 app.get('/api/dishes', async (req, res) => {
