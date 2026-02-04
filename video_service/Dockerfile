@@ -16,6 +16,7 @@ COPY package*.json ./
 
 # Install dependencies
 RUN npm install --omit=dev
+RUN npm install --platform=linux --arch=x64 sharp
 
 # Copy source code
 COPY src/ ./src/
