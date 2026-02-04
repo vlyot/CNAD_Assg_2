@@ -154,7 +154,7 @@ export function ResidentCard({ resident, onCreateTask }: ResidentCardProps) {
               type="button"
               onClick={() => setIsDialogOpen(true)}
             >
-              Create Task
+              Edit Schedule
             </Button>
             <DialogContent>
               <DialogHeader>
