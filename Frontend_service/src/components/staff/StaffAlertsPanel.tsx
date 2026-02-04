@@ -102,7 +102,7 @@ export function StaffAlertsPanel() {
   }
 
   const overdueCount = alerts.filter(
-    (alert) => alert.type === 'overdue' && alert.status !== 'acknowledged'
+    (alert) => alert.type === 'overdue'
   ).length
 
   return (

@@ -339,7 +339,7 @@ exports.getStaffAlerts = async (req, res) => {
   try {
     const alerts = await Alert.find({
       isStaffNotified: true,
-      status: { $nin: ['dismissed'] }
+      status: { $nin: ['dismissed', 'acknowledged'] }
     })
     .populate('taskId', 'name description category')
     .populate('scheduleId', 'time days')
@@ -382,6 +382,41 @@ exports.getSnoozeStats = async (req, res) => {
       snoozeRate,
       warningThreshold: 50,
       needsAttention: snoozeRate > 50
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// DEV-ONLY: Force snooze expiry so the scheduler reappears the alert
+// within its next 60-second tick — avoids waiting the full 15 minutes
+// in manual tests. Blocked entirely in production.
+exports.expireSnoozeTesting = async (req, res) => {
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(403).json({ message: 'Not available in production' });
+  }
+
+  try {
+    const alert = await Alert.findById(req.params.alertId);
+    if (!alert) {
+      return res.status(404).json({ message: 'Alert not found' });
+    }
+    if (alert.status !== 'snoozed') {
+      return res.status(400).json({
+        message: 'Alert is not currently snoozed',
+        status: alert.status
+      });
+    }
+
+    // Move snoozedUntil to the past. The scheduler's existing
+    // checkSnoozeExpiry() queries { status:'snoozed', snoozedUntil:{$lte:now} }
+    // and will call reappearAfterSnooze() + emit ALERT_VISIBLE on next tick.
+    alert.snoozedUntil = new Date(Date.now() - 1000);
+    await alert.save();
+
+    res.status(200).json({
+      message: 'Snooze expiry forced. Scheduler will reappear this alert within 60s.',
+      alert: { _id: alert._id, snoozedUntil: alert.snoozedUntil, status: alert.status }
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

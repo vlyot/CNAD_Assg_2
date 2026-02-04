@@ -15,6 +15,11 @@ router.post('/alerts/:alertId/snooze', taskController.snoozeAlert);
 router.patch('/alerts/:id/acknowledge', taskController.acknowledgeAlert);
 router.patch('/alerts/:id/dismiss', taskController.dismissAlert);
 
+// Dev-only test helper — not registered in production
+if (process.env.NODE_ENV !== 'production') {
+  router.post('/alerts/:alertId/test/expire-snooze', taskController.expireSnoozeTesting);
+}
+
 // Task routes
 router.get('/', taskController.getAllTasks);
 router.post('/', taskController.createTask);
