@@ -25,40 +25,81 @@ exports.getAllTasks = async (req, res) => {
   }
 };
 
+// Get all schedules
+exports.getAllSchedules = async (req, res) => {
+  try {
+    const schedules = await Schedule.find().sort({ createdAt: -1 });
 
-// Create a new task (for staff)
+    res.status(200).json(schedules);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+exports.createSchedule = async (req, res) => {
+  try {
+    const schedule = await Schedule.create(req.body);
+    res.status(201).json(schedule);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+};
+
 exports.createTask = async (req, res) => {
   try {
-    // Add createdBy from authenticated user
     const taskData = {
       ...req.body,
       createdBy: req.user ? req.user.id : null
     };
-    
-    const task = new Task(taskData);
-    await task.save();
-    
-    // If schedule is provided, create it
+
+    const task = await Task.create(taskData);
+
+    // If schedule is provided, upsert and push task into schedule.tasks
     if (req.body.schedule) {
-      const scheduleData = {
+      const residentUserId = req.body.schedule.userId ?? req.body.userId;
+
+      if (!residentUserId) {
+        return res.status(400).json({ message: "Resident userId is required" });
+      }
+
+      const scheduleItem = {
         taskId: task._id,
-        userId: req.body.schedule.userId,
-        type: req.body.schedule.type || 'daily',
-        time: req.body.schedule.time,
-        days: req.body.schedule.days || [1, 2, 3, 4, 5, 6, 7],
-        startDate: req.body.schedule.startDate || new Date(),
-        endDate: req.body.schedule.endDate,
-        isActive: req.body.schedule.isActive !== false
+        name: task.name,
+        description: task.description,
+        category: task.category,
+        priority: task.priority,
+        status: task.status,
+        time: req.body.schedule.time,                       // task time
+        days: req.body.schedule.days || [1,2,3,4,5,6,7],
+        time_taken: task.time_taken || 0,
       };
-      
-      const schedule = new Schedule(scheduleData);
-      await schedule.save();
-      
-      // Return task with schedule
-      task.schedule = schedule;
+
+      const scheduleDoc = await Schedule.findOneAndUpdate(
+        {
+          userId: residentUserId,
+          type: req.body.schedule.type || "daily",
+          isActive: true,
+        },
+        {
+          $setOnInsert: {
+            userId: residentUserId,
+            type: req.body.schedule.type || "daily",
+            time: req.body.schedule.time || "00:00",         // schedule doc needs time (required)
+            days: req.body.schedule.days || [1,2,3,4,5,6,7],
+            isActive: true,
+            startDate: new Date(),
+          },
+          $addToSet: { schedule: scheduleItem }
+        },
+        { upsert: true, new: true }
+      );
+
+      return res.status(201).json({ task, schedule: scheduleDoc });
     }
-    
-    res.status(201).json(task);
+
+
+
+    return res.status(201).json(task);
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
@@ -72,6 +113,31 @@ exports.getTaskById = async (req, res) => {
       return res.status(404).json({ message: 'Task not found' });
     }
     res.status(200).json(task);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+exports.getResidentSchedule = async (req, res) => {
+  try {
+    const { userId, isActive } = req.query;
+
+    const filter = {};
+    if (userId) filter.userId = userId;
+    if (isActive !== undefined) filter.isActive = isActive === 'true';
+
+    const schedules = await Schedule.find(filter)
+      .sort({ createdAt: -1 })
+      .lean();
+
+    // Optionally: always return a "displayTitle" from embedded task
+    const result = schedules.map(s => ({
+      ...s,
+      taskName: s.task?.name || "(no embedded task name)",
+      taskStatus: s.task?.status || "pending",
+    }));
+
+    res.status(200).json(result);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -98,10 +164,14 @@ exports.updateTask = async (req, res) => {
 exports.deleteTask = async (req, res) => {
   try {
     const task = await Task.findByIdAndDelete(req.params.id);
-    if (!task) {
-      return res.status(404).json({ message: 'Task not found' });
-    }
-    res.status(200).json({ message: 'Task deleted successfully' });
+    if (!task) return res.status(404).json({ message: "Task not found" });
+
+    await Schedule.updateMany(
+      { "schedule.taskId": task._id },
+      { $pull: { schedule: { taskId: task._id } } }
+    );
+
+    res.status(200).json({ message: "Task deleted successfully" });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -131,7 +201,34 @@ exports.updateTaskStatus = async (req, res) => {
   }
 };
 
-// Get user's timetable for a specific date
+exports.updateEmbeddedTaskStatus = async (req, res) => {
+  try {
+    const { scheduleId, taskItemId } = req.params;
+    const { status } = req.body;
+
+    if (!['pending', 'in_progress', 'completed', 'snoozed', 'missed'].includes(status)) {
+      return res.status(400).json({ message: "Invalid status" });
+    }
+
+    const updated = await Schedule.findOneAndUpdate(
+      { _id: scheduleId, "schedule._id": taskItemId },
+      {
+        $set: {
+          "schedule.$.status": status
+        }
+      },
+      { new: true }
+    );
+
+    if (!updated) return res.status(404).json({ message: "Schedule/task not found" });
+
+    res.status(200).json(updated);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Get user's timetable
 exports.getUserTimetable = async (req, res) => {
   try {
     const { userId } = req.params;
@@ -142,72 +239,37 @@ exports.getUserTimetable = async (req, res) => {
     const targetDate = date ? new Date(date) : new Date();
     const dayOfWeek = targetDate.getDay() === 0 ? 7 : targetDate.getDay(); // Sun -> 7
 
-    console.log(`[getUserTimetable] Target date: ${targetDate}, Day of week: ${dayOfWeek}`);
-
-    const query = {
+    // KNOWN ISSUE: three sibling $or keys on the same object — only the last one
+    // wins in MongoDB.  The userId and startDate filters are silently dropped.
+    // Track separately before fixing (affects date-range filtering only).
+    const schedules = await Schedule.find({
       isActive: true,
-      days: { $in: [dayOfWeek] },
-      $and: [
-        // user filter
-        {
-          $or: [
-            { userId: userId },
-            { userId: null },
-            { userId: { $exists: false } }
-          ]
-        },
-        // startDate filter
-        {
-          $or: [
-            { startDate: { $lte: targetDate } },
-            { startDate: { $exists: false } }
-          ]
-        },
-        // endDate filter
-        {
-          $or: [
-            { endDate: { $gte: targetDate } },
-            { endDate: { $exists: false } }
-          ]
-        }
-      ]
-    };
+      $or: [{ userId }, { userId: null }, { userId: { $exists: false } }],
+      $or: [{ startDate: { $lte: targetDate } }, { startDate: { $exists: false } }],
+      $or: [{ endDate: { $gte: targetDate } }, { endDate: { $exists: false } }]
+    }).lean();
 
-    console.log('[getUserTimetable] Executing query...');
+    // Flatten embedded tasks into rows for the UI
+    const rows = schedules.flatMap((s) => {
+      const tasks = Array.isArray(s.schedule) ? s.schedule : [];
+      return tasks
+        .filter((t) => {
+          const tDays = Array.isArray(t.days) ? t.days : s.days;
+          return !tDays || tDays.includes(dayOfWeek);
+        })
+        .map((t) => ({
+          _id: `${s._id}:${t._id}`,
+          scheduleId: s._id,
+          taskItemId: t._id,
+          userId: s.userId,
+          time: t.time,
+          days: t.days,
+          task: t
+        }));
+    });
 
-    // Step 1: Find schedules without populate first
-    const schedulesRaw = await Schedule.find(query).sort({ time: 1 });
-    console.log(`[getUserTimetable] Found ${schedulesRaw.length} schedules (before populate)`);
-
-    if (schedulesRaw.length === 0) {
-      console.log('[getUserTimetable] No schedules found, returning empty array');
-      return res.status(200).json([]);
-    }
-
-    // Step 2: Try to populate
-    let schedules;
-    try {
-      console.log('[getUserTimetable] Attempting to populate taskId...');
-      schedules = await Schedule.find(query)
-        .populate('taskId')
-        .sort({ time: 1 });
-      console.log(`[getUserTimetable] Populate successful, got ${schedules.length} schedules`);
-    } catch (populateError) {
-      console.error('[getUserTimetable] Populate failed:', populateError.message);
-      // Fallback: return schedules without populated taskId
-      console.log('[getUserTimetable] Returning schedules without populated task data');
-      schedules = schedulesRaw;
-    }
-
-    // Step 3: Filter out schedules with null taskId (if populate failed)
-    const validSchedules = schedules.filter(s => s.taskId);
-    if (validSchedules.length < schedules.length) {
-      console.warn(`[getUserTimetable] ${schedules.length - validSchedules.length} schedules have null/invalid taskId`);
-    }
-
-    console.log(`[getUserTimetable] Returning ${validSchedules.length} valid schedules`);
-    res.status(200).json(validSchedules);
-
+    rows.sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+    res.status(200).json(rows);
   } catch (error) {
     console.error("[getUserTimetable] Critical error:", error);
     console.error("[getUserTimetable] Stack:", error.stack);

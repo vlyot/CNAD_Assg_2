@@ -95,20 +95,24 @@ class SchedulerService {
         return; // Alert already created
       }
 
+      // ✅ prefer embedded task
+      const taskName = schedule.task?.name || schedule.taskId?.name || "Task";
+      const taskDesc = schedule.task?.description || schedule.taskId?.description || "";
+
       // Create new alert
       const alert = new Alert({
-        userId: schedule.userId, // userId is already a string
-        taskId: schedule.taskId._id,
+        userId: schedule.userId,
+        taskId: schedule.taskId?.id || schedule.taskId,
         scheduleId: schedule._id,
         type: 'reminder',
-        title: `Task Reminder: ${schedule.taskId.name}`,
-        message: `It's time to ${schedule.taskId.name.toLowerCase()}. ${schedule.taskId.description}`,
+        title: `Task Reminder: ${taskName}`,
+        message: `It's time to ${taskName.toLowerCase()}. ${taskDesc}`,
         scheduledTime: now,
-        taskIcon: schedule.taskId.icon || '📋'
+        taskIcon: schedule.task?.icon || schedule.taskId?.icon || '📋'
       });
 
       await alert.save();
-      console.log(`Created alert for task "${schedule.taskId.name}" for user ${schedule.userId}`);
+      console.log(`Created alert for task "${taskName}" for user ${schedule.userId}`);
 
       // Emit WebSocket event to resident tablet
       notificationService.emitResidentAlert(schedule.userId, alert);
@@ -146,21 +150,24 @@ class SchedulerService {
 
         if (existingOverdueAlert) continue;
 
+        const taskName = schedule.task?.name || schedule.taskId?.name || "Task";
+        const taskDesc = schedule.task?.description || schedule.taskId?.description || "";
+
         // Create overdue alert with staff notification flag
         const alert = new Alert({
           userId: schedule.userId,
-          taskId: schedule.taskId._id,
+          taskId: schedule.taskId?.id || schedule.taskId,
           scheduleId: schedule._id,
           type: 'overdue',
-          title: `Task Overdue: ${schedule.taskId.name}`,
-          message: `You missed your scheduled task: ${schedule.taskId.name}. Please complete it as soon as possible.`,
+          title: `Task Overdue: ${taskName}`,
+          message: `You missed your scheduled task: ${taskName}. Please complete it as soon as possible.`,
           scheduledTime: now,
-          taskIcon: schedule.taskId.icon || '📋',
+          taskIcon: schedule.task?.icon || schedule.taskId?.icon || '📋',
           isStaffNotified: true
         });
 
         await alert.save();
-        console.log(`Created overdue alert for task "${schedule.taskId.name}" for user ${schedule.userId}`);
+        console.log(`Created overdue alert for task "${taskName}" for user ${schedule.userId}`);
 
         // Emit WebSocket event to staff dashboard
         notificationService.emitStaffAlert(alert);

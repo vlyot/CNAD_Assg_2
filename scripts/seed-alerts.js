@@ -41,12 +41,24 @@ const tasks = [
   { _id: taskIds[2], name: 'Eat Lunch',       userId: TEST_USER, description: 'Prepare and eat lunch',        category: 'meals',     scheduledTime: '12:30', status: 'pending',  priority: 'medium' }
 ];
 
-// ── schedules ────────────────────────────────────────────────────────────────
-// schedIds[2].lastTriggered is 16 min ago  → checkOverdueTasks (threshold 15 min) picks it up
+// ── schedules (Edison embedded schema: one doc per user, tasks in schedule[]) ─
+// lastTriggered is 16 min ago  → checkOverdueTasks (threshold 15 min) picks it up
 const schedules = [
-  { _id: schedIds[0], taskId: taskIds[0], userId: TEST_USER, type: 'daily', time: '14:00', days: [1,2,3,4,5,6,7], isActive: true, lastTriggered: fifteenMinAgo, nextTrigger: tomorrowSame },
-  { _id: schedIds[1], taskId: taskIds[1], userId: TEST_USER, type: 'daily', time: '08:00', days: [1,2,3,4,5,6,7], isActive: true, lastTriggered: fifteenMinAgo, nextTrigger: tomorrowSame },
-  { _id: schedIds[2], taskId: taskIds[2], userId: TEST_USER, type: 'daily', time: '12:30', days: [1,2,3,4,5,6,7], isActive: true, lastTriggered: sixteenMinAgo, nextTrigger: tomorrowSame }
+  {
+    _id: schedIds[0],
+    userId: TEST_USER,
+    type: 'daily',
+    time: '08:00',
+    days: [1,2,3,4,5,6,7],
+    isActive: true,
+    lastTriggered: sixteenMinAgo,
+    nextTrigger: tomorrowSame,
+    schedule: [
+      { taskId: taskIds[0], name: 'Take Medication',  description: 'Blood pressure medication',    category: 'medication', priority: 'high',   status: 'pending', time: '14:00', days: [1,2,3,4,5,6,7], time_taken: 0 },
+      { taskId: taskIds[1], name: 'Brush Teeth',      description: 'Brush teeth for 2 minutes',    category: 'hygiene',   priority: 'medium', status: 'pending', time: '08:00', days: [1,2,3,4,5,6,7], time_taken: 0 },
+      { taskId: taskIds[2], name: 'Eat Lunch',        description: 'Prepare and eat lunch',        category: 'meals',     priority: 'medium', status: 'pending', time: '12:30', days: [1,2,3,4,5,6,7], time_taken: 0 }
+    ]
+  }
 ];
 
 // ── alerts ───────────────────────────────────────────────────────────────────
@@ -69,7 +81,7 @@ const alerts = [
 
   // ── Test 2: snoozed — hit expire-snooze, wait ≤60 s, check reappear ──
   {
-    _id: alertA2, userId: TEST_USER, taskId: taskIds[1], scheduleId: schedIds[1],
+    _id: alertA2, userId: TEST_USER, taskId: taskIds[1], scheduleId: schedIds[0],
     type: 'reminder',
     title: 'Task Reminder: Brush Teeth',
     message: "It's time to brush teeth. Brush teeth for 2 minutes",
@@ -82,7 +94,7 @@ const alerts = [
 
   // ── Test 3: overdue + staff-notified — appears in GET /alerts/staff ──
   {
-    _id: alertA3, userId: TEST_USER, taskId: taskIds[2], scheduleId: schedIds[2],
+    _id: alertA3, userId: TEST_USER, taskId: taskIds[2], scheduleId: schedIds[0],
     type: 'overdue',
     title: 'Task Overdue: Eat Lunch',
     message: 'You missed your scheduled task: Eat Lunch. Please complete it as soon as possible.',
@@ -146,7 +158,7 @@ async function seedAlerts() {
 
     console.log('\n✅ Seeded Phase 4 test data');
     console.log(`   Tasks:     ${tasks.length}`);
-    console.log(`   Schedules: ${schedules.length}`);
+    console.log(`   Schedules: ${schedules.length} (1 doc, 3 embedded tasks)`);
     console.log(`   Alerts:    ${alerts.length}  (6 snoozed, 3 pending, 1 overdue+staff)`);
     console.log('');
     console.log('── curl references ──────────────────────────────────────────');

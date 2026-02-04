@@ -40,18 +40,18 @@ const getTaskStatus = (taskStatus: string, scheduledTime: string): TabletTask['s
   return 'upcoming';
 };
 
-// Helper function to transform schedule data to TabletTask format
-const transformScheduleToTabletTask = (schedule: any): TabletTask => {
-  const task = schedule.taskId;
-  const status = getTaskStatus(task.status || 'pending', schedule.time);
-  
+const transformScheduleToTabletTask = (row: any): TabletTask => {
+  const embedded = row.task || {};
+
   return {
-    id: schedule._id,
-    name: task.name,
-    icon: getTaskIcon(task.category),
-    scheduledTime: schedule.time,
-    completedTime: task.status === 'completed' ? schedule.time : undefined,
-    status,
+    id: row._id,                 // row id
+    taskId: row.taskItemId,      // embedded task id
+    scheduleId: row.scheduleId,
+    name: embedded.name || "Untitled Task",
+    icon: getTaskIcon(embedded.category || "other"),
+    scheduledTime: row.time,
+    completedTime: embedded.status === "completed" ? row.time : undefined,
+    status: getTaskStatus(embedded.status || "pending", row.time),
   };
 };
 
@@ -94,15 +94,28 @@ export function ResidentDashboardPage() {
         setError(null);
         
         // For demo purposes, use user1's ID. In real app, this would come from currentUser
-        const userId = currentUser.id || '507f1f77bcf86cd799439011';
-        const today = new Date().toISOString().split('T')[0];
+        // const userId = currentUser.id || '507f1f77bcf86cd799439011';
+        // const today = new Date().toISOString().split('T')[0];
+
+        const residentId =
+          (currentUser as any)?.userId ||
+          (currentUser as any)?._id ||
+          (currentUser as any)?.id ||
+          null;
+
+        if (!residentId) {
+          throw new Error("Resident ID not found in currentUser");
+        }
+
+        const today = new Date().toISOString().split("T")[0]
         
         const response = await fetch(
-          `http://localhost:3002/api/tasks/user/${userId}/timetable?date=${today}`
+          `http://localhost:3002/api/tasks/user/${residentId}/timetable?date=${today}`
         );
         
         if (!response.ok) {
-          throw new Error('Failed to fetch tasks');
+          const text = await response.text().catch(() => "");
+          throw new Error(`Failed to fetch tasks (${response.status}): ${text}`);
         }
         
         const schedules = await response.json();
@@ -165,81 +178,78 @@ export function ResidentDashboardPage() {
   }, []);
 
   const handleSnooze = useCallback(async () => {
-    if (!alarmData || !alarmData._id) {
-      console.warn('No alert ID available for snooze');
-      setAlarmOpen(false);
-      return;
-    }
-
+    if (!alarmData) return;
     setIsSnoozing(true);
 
     try {
-      // Call snooze API endpoint
-      const response = await fetch(`http://localhost:3002/api/tasks/alerts/${alarmData._id}/snooze`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to snooze alert');
+      // Fast-path: WebSocket-triggered alarm — snooze via alert endpoint
+      if (alarmData._id) {
+        const res = await fetch(`http://localhost:3002/api/tasks/alerts/${alarmData._id}/snooze`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+        });
+        if (!res.ok) throw new Error('Failed to snooze alert');
+        // Scheduler will re-emit ALERT_VISIBLE after 15 min; no reload needed
+        setAlarmOpen(false);
+        setAlarmData(null);
+        return;
       }
 
-      const result = await response.json();
-      console.log('Alert snoozed successfully:', result);
+      // Slow-path: click-triggered alarm — update embedded task status directly
+      const task = tasks.find(t => t.name === alarmData.taskName);
+      if (!task) throw new Error('Task not found');
 
-      // Close modal
-      setAlarmOpen(false);
-      setAlarmData(null);
+      const res = await fetch(`http://localhost:3002/api/tasks/schedules/${task.scheduleId}/tasks/${task.taskId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'snoozed' }),
+      });
+      if (!res.ok) throw new Error('Failed to snooze task');
+
+      window.location.reload();
     } catch (err) {
-      console.error('Error snoozing alert:', err);
-      alert(`Failed to snooze: ${(err as Error).message}`);
+      console.error('Error snoozing:', err);
     } finally {
       setIsSnoozing(false);
+      setAlarmOpen(false);
     }
-  }, [alarmData]);
+  }, [alarmData, tasks]);
 
   const handleComplete = useCallback(async () => {
     if (!alarmData) return;
-    
+
     try {
-      // Find the task corresponding to this alarm
-      const task = tasks.find(t => t.name === alarmData.taskName);
-      if (!task) return;
-      
-      // Get the task ID from the schedule (task.id is actually schedule.id)
-      const userId = currentUser?.id || '507f1f77bcf86cd799439011';
-      const scheduleResponse = await fetch(`http://localhost:3002/api/tasks/user/${userId}/timetable?date=${new Date().toISOString().split('T')[0]}`);
-      const schedules = await scheduleResponse.json();
-      const schedule = schedules.find((s: any) => s._id === task.id);
-      
-      if (!schedule || !schedule.taskId?._id) {
-        throw new Error('Task not found');
+      // Fast-path: WebSocket-triggered alarm — acknowledge via alert endpoint
+      if (alarmData._id) {
+        const res = await fetch(`http://localhost:3002/api/tasks/alerts/${alarmData._id}/acknowledge`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+        });
+        if (!res.ok) throw new Error('Failed to acknowledge alert');
+        // Staff dashboard updated via ALERT_UPDATED WebSocket; no reload needed
+        setAlarmOpen(false);
+        setAlarmData(null);
+        return;
       }
-      
-      // Update task status to completed
-      const response = await fetch(`http://localhost:3002/api/tasks/${schedule.taskId._id}/status`, {
+
+      // Slow-path: click-triggered alarm — update embedded task status directly
+      const task = tasks.find(t => t.name === alarmData.taskName);
+      if (!task) throw new Error('Task not found');
+
+      const res = await fetch(`http://localhost:3002/api/tasks/schedules/${task.scheduleId}/tasks/${task.taskId}/status`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: 'completed' }),
       });
-      
-      if (!response.ok) {
-        throw new Error('Failed to complete task');
-      }
-      
-      // Refresh tasks
+      if (!res.ok) throw new Error('Failed to complete task');
+
       window.location.reload();
     } catch (err) {
       console.error('Error completing task:', err);
     } finally {
       setAlarmOpen(false);
     }
-  }, [alarmData, tasks]);
+  }, [alarmData, tasks]);  
 
   useEffect(() => {
     const timer = setInterval(() => {

@@ -1,21 +1,30 @@
 // task_service/models/schedule.model.js
 const mongoose = require('mongoose');
 
+// add this NEW schema near the top (below embeddedTaskSchema or replace it)
+const scheduleTaskSchema = new mongoose.Schema({
+  taskId: { type: mongoose.Schema.Types.ObjectId, ref: "Task" },
+  name: { type: String, required: true },
+  description: { type: String, default: "" },
+  category: { type: String, default: "other" },
+  priority: { type: String, default: "medium" },
+  status: { type: String, default: "pending" },
+  time: { type: String, required: true },
+  days: { type: [Number], default: [1,2,3,4,5,6,7] },
+  time_taken: { type: Number, default: 0 }
+});
+
 const scheduleSchema = new mongoose.Schema({
-  taskId: {
+  taskId: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Task',
-    required: true
-  },
-  /*userId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: true
-  },*/
+    required: false
+  }],
   // Added this part
   userId: {
     type: String,
-    required: true,
+    required: false,
+    default: null,
     index: true
   },
   type: {
@@ -42,6 +51,11 @@ const scheduleSchema = new mongoose.Schema({
       },
       message: 'Days must be between 1 (Monday) and 7 (Sunday)'
     }
+  },
+  // embedded task object you added in MongoDB
+  schedule: {
+    type: [scheduleTaskSchema],
+    default: []
   },
   startDate: {
     type: Date,

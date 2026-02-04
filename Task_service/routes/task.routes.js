@@ -20,6 +20,11 @@ if (process.env.NODE_ENV !== 'production') {
   router.post('/alerts/:alertId/test/expire-snooze', taskController.expireSnoozeTesting);
 }
 
+// Schedule routes
+router.get("/schedules", taskController.getResidentSchedule);
+router.get("/schedules/all", taskController.getAllSchedules);
+router.post("/schedules", taskController.createSchedule);
+
 // Task routes
 router.get('/', taskController.getAllTasks);
 router.post('/', taskController.createTask);
@@ -27,5 +32,6 @@ router.get('/:id', taskController.getTaskById);
 router.put('/:id', taskController.updateTask);
 router.delete('/:id', taskController.deleteTask);
 router.patch('/:id/status', taskController.updateTaskStatus);
+router.patch("/schedules/:scheduleId/tasks/:taskItemId/status", taskController.updateEmbeddedTaskStatus);
 
 module.exports = router;
