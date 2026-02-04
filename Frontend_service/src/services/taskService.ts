@@ -1,10 +1,41 @@
 const taskApi = import.meta.env.VITE_TASK_API || 'http://localhost:3002'
 
+// ---------------------------------------------------------------------------
+// Schedule types
+// ---------------------------------------------------------------------------
+export interface ScheduleTaskItem {
+  _id: string
+  taskId: string
+  name: string
+  description: string
+  category: string
+  priority: string
+  status: string
+  time: string       // HH:MM
+  days: number[]     // 1 = Monday … 7 = Sunday
+}
+
+export interface ScheduleDocument {
+  _id: string
+  userId: string
+  schedule: ScheduleTaskItem[]
+}
+
+// ---------------------------------------------------------------------------
+// Task creation
+// ---------------------------------------------------------------------------
 export interface CreateTaskInput {
   userId: string
   name: string
   description: string
   scheduledTime: string
+  category?: string
+  schedule?: {
+    userId: string
+    time: string
+    days: number[]
+    type?: string   // defaults to 'daily'
+  }
 }
 
 export async function createTask(input: CreateTaskInput) {
@@ -50,6 +81,79 @@ export async function listTasks(userId?: string): Promise<TaskApiItem[]> {
       message = data?.error?.message || data?.message || message
     } catch {
       // keep default message
+    }
+    throw new Error(message)
+  }
+
+  return res.json()
+}
+
+// ---------------------------------------------------------------------------
+// Schedule helpers
+// ---------------------------------------------------------------------------
+
+/** Fetch (and lazy-init) the active schedule for a resident. */
+export async function getSchedule(userId: string): Promise<ScheduleDocument> {
+  const res = await fetch(
+    `${taskApi}/api/tasks/schedules?userId=${encodeURIComponent(userId)}&isActive=true`
+  )
+
+  if (!res.ok) {
+    let message = 'Failed to fetch schedule'
+    try {
+      const data = await res.json()
+      message = data?.error?.message || data?.message || message
+    } catch {
+      // keep default
+    }
+    throw new Error(message)
+  }
+
+  const docs: ScheduleDocument[] = await res.json()
+  // Backend guarantees at least one doc via lazy-init upsert
+  return docs[0] ?? { _id: '', userId, schedule: [] }
+}
+
+/** Delete a task by ID (also pulls it from any schedule it belongs to). */
+export async function deleteTask(taskId: string): Promise<void> {
+  const res = await fetch(`${taskApi}/api/tasks/${encodeURIComponent(taskId)}`, {
+    method: 'DELETE',
+  })
+
+  if (!res.ok) {
+    let message = 'Failed to delete task'
+    try {
+      const data = await res.json()
+      message = data?.error?.message || data?.message || message
+    } catch {
+      // keep default
+    }
+    throw new Error(message)
+  }
+}
+
+/** Update the time and/or days on an embedded schedule task item. */
+export async function updateEmbeddedTaskFields(
+  scheduleId: string,
+  taskItemId: string,
+  fields: { time?: string; days?: number[] }
+): Promise<ScheduleDocument> {
+  const res = await fetch(
+    `${taskApi}/api/tasks/schedules/${encodeURIComponent(scheduleId)}/tasks/${encodeURIComponent(taskItemId)}/fields`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(fields),
+    }
+  )
+
+  if (!res.ok) {
+    let message = 'Failed to update task fields'
+    try {
+      const data = await res.json()
+      message = data?.error?.message || data?.message || message
+    } catch {
+      // keep default
     }
     throw new Error(message)
   }
