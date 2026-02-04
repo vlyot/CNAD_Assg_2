@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { StaffHeader } from '@/components/staff/StaffHeader'
 import { ResidentCard } from '@/components/staff/ResidentCard'
+import { StaffAlertsPanel } from '@/components/staff/StaffAlertsPanel'
 import type { Resident } from '@/types/staff'
-import { createTask, listTasks } from '@/services/taskService'
+import { listTasks } from '@/services/taskService'
 import * as accountService from '@/services/accountService'
 
 export function DashboardPage() {
@@ -55,36 +56,27 @@ export function DashboardPage() {
     }
   }, [])
 
-  async function handleCreateTask(
-    residentId: string,
-    payload: { name: string; description: string; scheduledTime: string }
-  ) {
-    await createTask({ userId: residentId, ...payload })
-    setResidents((prev) =>
-      prev.map((resident) =>
-        resident.id === residentId
-          ? {
-              ...resident,
-              tasksTotal: resident.tasksTotal + 1,
-            }
-          : resident
-      )
-    )
-  }
-
   return (
     <div className="min-h-screen bg-background">
       <StaffHeader />
       <main className="container mx-auto px-4 py-6">
         {loadError && <p className="text-sm text-destructive mb-4">{loadError}</p>}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {residents.map((resident) => (
-            <ResidentCard
-              key={resident.id}
-              resident={resident}
-              onCreateTask={handleCreateTask}
-            />
-          ))}
+
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          <div className="lg:col-span-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {residents.map((resident) => (
+                <ResidentCard
+                  key={resident.id}
+                  resident={resident}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-1">
+            <StaffAlertsPanel />
+          </div>
         </div>
       </main>
     </div>

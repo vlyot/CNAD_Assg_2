@@ -9,19 +9,26 @@ const tabletApi = axios.create({
   withCredentials: true,
 });
 
-// Inject admin token (for tablet access) and resident token on every request
+// Inject device secret or tokens on every request
 tabletApi.interceptors.request.use((config) => {
-  // First priority: resident token (when resident is authenticated)
-  const residentToken = localStorage.getItem('resident_token');
-  if (residentToken) {
-    config.headers.Authorization = `Bearer ${residentToken}`;
+  // Priority 1: Device secret (for tablet operations)
+  const deviceSecret = localStorage.getItem('device_secret');
+  if (deviceSecret) {
+    config.headers['X-Device-Secret'] = deviceSecret;
     return config;
   }
 
-  // Second priority: admin token (for tablet setup/access)
+  // Priority 2: Admin token (for initial setup before device secret fetched)
   const adminToken = localStorage.getItem('tablet_admin_token');
   if (adminToken) {
     config.headers.Authorization = `Bearer ${adminToken}`;
+    return config;
+  }
+
+  // Priority 3: Resident token (shouldn't be used for tablet API, but fallback)
+  const residentToken = localStorage.getItem('resident_token');
+  if (residentToken) {
+    config.headers.Authorization = `Bearer ${residentToken}`;
   }
 
   return config;
@@ -33,19 +40,32 @@ tabletApi.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
+    // Don't try to refresh if we're already calling the refresh endpoint
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      originalRequest.url !== '/api/auth/refresh'
+    ) {
+      const hasDeviceSecret = !!localStorage.getItem('device_secret');
 
+      // If using device secret and got 401, don't retry - device secret is wrong
+      if (hasDeviceSecret) {
+        clearDeviceSecret();
+        clearTabletConfig();
+        clearResidentSession();
+        window.location.href = '/resident';
+        return Promise.reject(error);
+      }
+
+      // If using JWT, try refresh
+      originalRequest._retry = true;
       try {
         const { data } = await tabletApi.post<{ token: string }>('/api/auth/refresh');
         localStorage.setItem('resident_token', data.token);
         originalRequest.headers.Authorization = `Bearer ${data.token}`;
         return tabletApi(originalRequest);
       } catch {
-        // Refresh failed - clear resident session
-        localStorage.removeItem('resident_token');
-        localStorage.removeItem('resident_user');
-        // Redirect to profile select
+        clearResidentSession();
         window.location.href = '/resident';
         return Promise.reject(error);
       }
@@ -147,6 +167,18 @@ export async function refreshResidentToken(): Promise<{ token: string }> {
   }
 }
 
+// Get tablet config including device secret (admin only)
+export async function fetchTabletConfig(tabletId: string): Promise<{ tabletId: string; unitId: string; deviceSecret: string }> {
+  try {
+    const { data } = await tabletApi.get<{ tabletId: string; unitId: string; deviceSecret: string }>(
+      `/api/tablets/${tabletId}/config`
+    );
+    return data;
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
 // Configuration helpers - stores admin token for tablet access
 export interface TabletConfig {
   tabletId: string;
@@ -202,4 +234,17 @@ export function setResidentSession(token: string, user: TabletUser): void {
 export function clearResidentSession(): void {
   localStorage.removeItem('resident_token');
   localStorage.removeItem('resident_user');
+}
+
+// Device secret management
+export function getDeviceSecret(): string | null {
+  return localStorage.getItem('device_secret');
+}
+
+export function setDeviceSecret(secret: string): void {
+  localStorage.setItem('device_secret', secret);
+}
+
+export function clearDeviceSecret(): void {
+  localStorage.removeItem('device_secret');
 }

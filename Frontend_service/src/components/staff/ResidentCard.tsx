@@ -1,20 +1,10 @@
-import { Link } from 'react-router-dom'
-import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { Flame, Sparkles, Sunrise, Users, Star, Target, Footprints } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import type { Resident, ResidentStatus, Badge as BadgeType } from '@/types/staff'
 
@@ -51,43 +41,12 @@ function AchievementBadge({ badge }: { badge: BadgeType }) {
 
 interface ResidentCardProps {
   resident: Resident
-  onCreateTask?: (
-    residentId: string,
-    payload: { name: string; description: string; scheduledTime: string }
-  ) => void
 }
 
-export function ResidentCard({ resident, onCreateTask }: ResidentCardProps) {
+export function ResidentCard({ resident }: ResidentCardProps) {
+  const navigate = useNavigate()
   const progressPercent =
     resident.tasksTotal === 0 ? 0 : (resident.tasksCompleted / resident.tasksTotal) * 100
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [taskName, setTaskName] = useState('')
-  const [description, setDescription] = useState('')
-  const [scheduledTime, setScheduledTime] = useState('')
-  const [submitError, setSubmitError] = useState<string | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault()
-    if (!taskName.trim() || !description.trim() || !scheduledTime) return
-    setSubmitError(null)
-    setIsSubmitting(true)
-    try {
-      await onCreateTask?.(resident.id, {
-        name: taskName.trim(),
-        description: description.trim(),
-        scheduledTime
-      })
-      setTaskName('')
-      setDescription('')
-      setScheduledTime('')
-      setIsDialogOpen(false)
-    } catch (error: any) {
-      setSubmitError(error?.message || 'Failed to create task')
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
 
   return (
     <Card className="hover:bg-accent/50 transition-colors">
@@ -141,76 +100,13 @@ export function ResidentCard({ resident, onCreateTask }: ResidentCardProps) {
             </div>
           </Link>
 
-          <Dialog
-            open={isDialogOpen}
-            onOpenChange={(open) => {
-              setIsDialogOpen(open)
-              if (open) setSubmitError(null)
-            }}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => navigate(`/staff/resident/${resident.id}/schedule`)}
           >
-            <Button
-              variant="secondary"
-              size="sm"
-              type="button"
-              onClick={() => setIsDialogOpen(true)}
-            >
-              Create Task
-            </Button>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Create Task</DialogTitle>
-                <DialogDescription>
-                  Assign a new task to {resident.name}.
-                </DialogDescription>
-              </DialogHeader>
-              <form className="space-y-4" onSubmit={handleSubmit}>
-                <div className="space-y-2">
-                  <label htmlFor={`task-name-${resident.id}`} className="text-sm font-medium">
-                    Task name
-                  </label>
-                  <Input
-                    id={`task-name-${resident.id}`}
-                    placeholder="e.g., Take Medication"
-                    value={taskName}
-                    onChange={(event) => setTaskName(event.target.value)}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor={`task-time-${resident.id}`} className="text-sm font-medium">
-                    Scheduled time
-                  </label>
-                  <Input
-                    id={`task-time-${resident.id}`}
-                    type="time"
-                    value={scheduledTime}
-                    onChange={(event) => setScheduledTime(event.target.value)}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor={`task-desc-${resident.id}`} className="text-sm font-medium">
-                    Description
-                  </label>
-                  <Input
-                    id={`task-desc-${resident.id}`}
-                    placeholder="Short instructions for the resident"
-                    value={description}
-                    onChange={(event) => setDescription(event.target.value)}
-                  />
-                </div>
-                {submitError && <p className="text-sm text-destructive">{submitError}</p>}
-                <DialogFooter>
-                  <Button
-                    type="submit"
-                    disabled={
-                      !taskName.trim() || !description.trim() || !scheduledTime || isSubmitting
-                    }
-                  >
-                    {isSubmitting ? 'Creating…' : 'Create Task'}
-                  </Button>
-                </DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
+            Edit Schedule
+          </Button>
         </div>
       </CardContent>
     </Card>
