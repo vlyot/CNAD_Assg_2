@@ -54,7 +54,7 @@ const VideoStreamer: React.FC = () => {
   const [isReceivingStream, setIsReceivingStream] = useState(false);
 
   const WEBSOCKET_URL = import.meta.env.VITE_VIDEO_SERVICE_URL || 'ws://localhost:3005';
-
+//test
   // Load AI model
   useEffect(() => {
     const loadModel = async () => {
