@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader2, CheckCircle2, Calendar } from 'lucide-react';
+import { Loader2, CheckCircle2, Calendar, Trophy } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ResidentHeader } from '@/components/resident/ResidentHeader';
@@ -8,6 +8,7 @@ import { TaskCard } from '@/components/resident/TaskCard';
 import { AlarmModal } from '@/components/resident/AlarmModal';
 import { useTabletAuth } from '@/context/TabletAuthContext';
 import { useWebSocketAlerts } from '@/hooks/useWebSocketAlerts';
+import { getUserGamification } from '@/services/gamificationService';
 import type { AlarmData } from '@/types/alert';
 import type { TabletTask } from '@/types/resident';
 
@@ -63,6 +64,7 @@ export function ResidentDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSnoozing, setIsSnoozing] = useState(false);
+  const [points, setPoints] = useState(0);
   const navigate = useNavigate();
 
   const { currentUser, isAuthenticated, isLoading, tabletConfig } = useTabletAuth();
@@ -105,6 +107,13 @@ export function ResidentDashboardPage() {
 
         if (!residentId) {
           throw new Error("Resident ID not found in currentUser");
+        }
+
+        try {
+          const gamification = await getUserGamification(residentId);
+          setPoints(gamification.points || 0);
+        } catch (err) {
+          console.error('Error fetching gamification:', err);
         }
 
         const today = new Date().toISOString().split("T")[0]
@@ -310,6 +319,10 @@ export function ResidentDashboardPage() {
           <Badge variant="outline" className="gap-2 text-yellow-500 border-yellow-800">
             <Calendar className="size-4" />
             {upcomingTasks.length} upcoming
+          </Badge>
+          <Badge variant="outline" className="gap-2 text-blue-500 border-blue-800">
+            <Trophy className="size-4" />
+            {points} points
           </Badge>
         </div>
       </footer>

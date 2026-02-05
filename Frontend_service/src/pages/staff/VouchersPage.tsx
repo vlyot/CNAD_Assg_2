@@ -10,7 +10,8 @@ interface VoucherRow extends VoucherRedemption {
   residentName: string
 }
 
-function formatDate(value: string) {
+function formatDate(value: string | null | undefined) {
+  if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
   return date.toLocaleDateString('en-US', {
@@ -74,7 +75,7 @@ export function VouchersPage() {
       row.residentName,
       String(row.pointsSpent),
       row.voucherCode,
-      formatDate(row.createdAt),
+      formatDate(row.status === 'claimed' ? row.claimedAt : row.createdAt),
       row.status,
     ])
     const csv = [header, ...lines].map((line) => line.join(',')).join('\n')
@@ -135,7 +136,9 @@ export function VouchersPage() {
                     <td className="px-4 py-3">{row.residentName}</td>
                     <td className="px-4 py-3">{row.pointsSpent}</td>
                     <td className="px-4 py-3 font-mono text-xs">{row.voucherCode}</td>
-                    <td className="px-4 py-3">{formatDate(row.createdAt)}</td>
+                    <td className="px-4 py-3">
+                      {formatDate(row.status === 'claimed' ? row.claimedAt : row.createdAt)}
+                    </td>
                     <td className="px-4 py-3">
                       <Badge variant={row.status === 'claimed' ? 'default' : 'secondary'}>
                         {row.status === 'claimed' ? 'Claimed' : 'Pending'}
