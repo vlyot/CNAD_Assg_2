@@ -1,6 +1,6 @@
 # Dependencies
 node_modules/
-package-lock.json
+#package-lock.json
 yarn.lock
 claude.md
 todo
@@ -54,3 +54,12 @@ coverage
 .vercel
 .next
 out/
+
+# Video service and streaming
+#video_service/
+#test_websocket.html
+#test_connection.js
+#usage_instructions.md
+
+# Frontend video streaming components
+#Frontend_service/src/components/kitchen/VideoStreamer.tsx

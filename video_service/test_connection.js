@@ -11,7 +11,7 @@ ws.on('open', function open() {
   ws.send(JSON.stringify({ type: 'start_stream' }));
   console.log('✓ Sent start_stream request');
 });
-
+//test
 ws.on('message', function message(data) {
   try {
     const parsed = JSON.parse(data);
