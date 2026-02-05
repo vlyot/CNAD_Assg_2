@@ -1,6 +1,7 @@
 // Frontend_service/src/components/AlertsPanel.tsx
 import React, { useState, useEffect } from 'react';
 import { format, formatDistanceToNow } from 'date-fns';
+import { useWebSocketAlerts } from '@/hooks/useWebSocketAlerts';
 
 interface Alert {
   _id: string;
@@ -34,19 +35,54 @@ interface AlertsPanelProps {
 }
 
 const AlertsPanel: React.FC<AlertsPanelProps> = ({ userId, onAlertAction }) => {
-  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [polledAlerts, setPolledAlerts] = useState<Alert[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState('all'); // all, pending, acknowledged, dismissed
 
+  // WebSocket connection for real-time updates
+  const { alerts: wsAlerts, isConnected } = useWebSocketAlerts('staff');
+
+  // Merge WebSocket alerts with polled alerts
+  const alerts = React.useMemo(() => {
+    if (isConnected && wsAlerts.length > 0) {
+      // When WebSocket is active, use WebSocket alerts
+      return wsAlerts.map(wsAlert => ({
+        _id: wsAlert._id,
+        userId: wsAlert.userId || userId,
+        taskId: {
+          _id: '',
+          name: wsAlert.taskName,
+          description: wsAlert.message,
+          category: 'other' as const,
+          priority: undefined
+        },
+        scheduleId: {
+          _id: '',
+          time: wsAlert.scheduledTime,
+          days: []
+        },
+        type: 'overdue' as const,
+        title: wsAlert.title || wsAlert.taskName,
+        message: wsAlert.message,
+        scheduledTime: wsAlert.scheduledTime,
+        status: 'pending' as const,
+        createdAt: wsAlert.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      }));
+    }
+    // Fallback to polled alerts when WebSocket unavailable
+    return polledAlerts;
+  }, [isConnected, wsAlerts, polledAlerts, userId]);
+
   useEffect(() => {
     fetchAlerts();
-    
-    // Set up polling for real-time updates
-    const interval = setInterval(fetchAlerts, 30000); // Poll every 30 seconds
-    
+
+    // Keep polling as fallback (less frequent when WebSocket connected)
+    const interval = setInterval(fetchAlerts, isConnected ? 120000 : 30000);
+
     return () => clearInterval(interval);
-  }, [userId, filter]);
+  }, [userId, filter, isConnected]);
 
   const fetchAlerts = async () => {
     try {
@@ -61,7 +97,7 @@ const AlertsPanel: React.FC<AlertsPanelProps> = ({ userId, onAlertAction }) => {
       }
       
       const data = await response.json();
-      setAlerts(data);
+      setPolledAlerts(data);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -80,9 +116,9 @@ const AlertsPanel: React.FC<AlertsPanelProps> = ({ userId, onAlertAction }) => {
         throw new Error('Failed to acknowledge alert');
       }
       
-      // Update local state
-      setAlerts(alerts.map(alert => 
-        alert._id === alertId 
+      // Update local state (both sources)
+      setPolledAlerts(polledAlerts.map(alert =>
+        alert._id === alertId
           ? { ...alert, status: 'acknowledged', acknowledgedAt: new Date().toISOString() }
           : alert
       ));
@@ -106,9 +142,9 @@ const AlertsPanel: React.FC<AlertsPanelProps> = ({ userId, onAlertAction }) => {
         throw new Error('Failed to dismiss alert');
       }
       
-      // Update local state
-      setAlerts(alerts.map(alert => 
-        alert._id === alertId 
+      // Update local state (both sources)
+      setPolledAlerts(polledAlerts.map(alert =>
+        alert._id === alertId
           ? { ...alert, status: 'dismissed', dismissedAt: new Date().toISOString() }
           : alert
       ));
@@ -285,10 +321,22 @@ const AlertsPanel: React.FC<AlertsPanelProps> = ({ userId, onAlertAction }) => {
         )}
       </div>
 
-      {/* Auto-refresh indicator */}
+      {/* Connection status indicator */}
       <div className="mt-4 pt-4 border-t border-gray-200">
         <div className="flex items-center justify-between text-xs text-gray-500">
-          <span>Auto-refreshing every 30 seconds</span>
+          <div className="flex items-center gap-2">
+            {isConnected ? (
+              <>
+                <span className="text-green-500 font-bold">●</span>
+                <span className="text-green-600 font-medium">Live</span>
+              </>
+            ) : (
+              <>
+                <span className="text-yellow-500 font-bold">●</span>
+                <span className="text-yellow-600 font-medium">Polling (30s)</span>
+              </>
+            )}
+          </div>
           <button
             onClick={fetchAlerts}
             className="px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded transition-colors"

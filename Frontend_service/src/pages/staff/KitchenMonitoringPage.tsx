@@ -16,6 +16,6 @@ const KitchenMonitoringPage: React.FC = () => {
       </div>
     </div>
   );
-};
+};//test
 
 export default KitchenMonitoringPage;

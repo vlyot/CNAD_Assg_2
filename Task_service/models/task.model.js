@@ -39,13 +39,22 @@ const taskSchema = new mongoose.Schema({
     enum: ['low', 'medium', 'high'],
     default: 'medium'
   },
-  assignedTo: {
+  /*assignedTo: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User'
   },
   createdBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User'
+  },*/
+  // Added this part
+  assignedTo: {
+    type: String,
+    required: false,
+  },
+  createdBy: {
+    type: String,
+    required: false,
   },
   createdAt: {
     type: Date,

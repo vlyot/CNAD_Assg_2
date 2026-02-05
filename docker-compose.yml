@@ -80,10 +80,10 @@ services:
     build: ./video_service
     container_name: video-service
     ports:
-      - "3005:3001"
+      - "3005:3005"
     environment:
       - NODE_ENV=production
-      - PORT=3001
+      - PORT=3005
       - MONGODB_URI=mongodb://mongo:27017
     depends_on:
       - mongo

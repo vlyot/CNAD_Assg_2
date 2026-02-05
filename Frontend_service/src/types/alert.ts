@@ -11,7 +11,11 @@ export interface AlertSchedule {
 }
 
 export interface AlarmData {
+  _id?: string
   taskName: string
   taskIcon: string
   scheduledTime: string
+  canSnooze?: boolean
+  snoozedUntil?: string
+  message?: string
 }
