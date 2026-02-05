@@ -104,7 +104,16 @@ export function ResidentHeader({ currentTime }: ResidentHeaderProps) {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-3">
+        <Button
+          className="bg-green-600 hover:bg-green-700"
+          onClick={() => navigate('/resident/store')}
+        >
+          Store
+        </Button>
+        <Button variant="outline" onClick={() => navigate('/resident/redemptions')}>
+          Redemptions
+        </Button>
         <div className="text-right">
           <p className="text-sm text-muted-foreground">{formatDate(currentTime)}</p>
           <p className="text-2xl font-bold">{formatTime(currentTime)}</p>
