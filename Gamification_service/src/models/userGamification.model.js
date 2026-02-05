@@ -6,7 +6,9 @@ const UserGamificationSchema = new mongoose.Schema(
     points: { type: Number, default: 0 },
     currentStreak: { type: Number, default: 0 },
     longestStreak: { type: Number, default: 0 },
-    lastCompletionDate: { type: Date, default: null }
+    lastCompletionDate: { type: Date, default: null },
+    dailyCompletionRate: { type: Number, default: null }, // 0-100 for latest day
+    lastEvaluatedDate: { type: Date, default: null }
   },
   { timestamps: true }
 );

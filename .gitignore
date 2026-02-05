@@ -3,7 +3,8 @@ node_modules/
 package-lock.json
 yarn.lock
 claude.md
-
+todo
+ALERT_SERVICE_PLAN
 # Environment variables
 #.env
 #.env.*

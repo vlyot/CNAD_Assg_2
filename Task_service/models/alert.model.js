@@ -2,9 +2,14 @@
 const mongoose = require('mongoose');
 
 const alertSchema = new mongoose.Schema({
-  userId: {
+  /*userId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
+    required: true
+  },*/
+  // Added this part
+  userId: {
+    type: String,
     required: true
   },
   taskId: {
@@ -34,9 +39,13 @@ const alertSchema = new mongoose.Schema({
     type: Date,
     required: true
   },
+  taskIcon: {
+    type: String,
+    default: '📋'
+  },
   status: {
     type: String,
-    enum: ['pending', 'sent', 'acknowledged', 'dismissed'],
+    enum: ['pending', 'sent', 'acknowledged', 'dismissed', 'snoozed'],
     default: 'pending'
   },
   acknowledgedAt: {
@@ -55,6 +64,23 @@ const alertSchema = new mongoose.Schema({
   },
   nextRetryAt: {
     type: Date
+  },
+  snoozeCount: {
+    type: Number,
+    default: 0,
+    max: 1
+  },
+  snoozedUntil: {
+    type: Date,
+    default: null
+  },
+  isStaffNotified: {
+    type: Boolean,
+    default: false
+  },
+  isVisible: {
+    type: Boolean,
+    default: true
   },
   createdAt: {
     type: Date,
@@ -75,6 +101,8 @@ alertSchema.index({ scheduleId: 1 });
 alertSchema.index({ status: 1 });
 alertSchema.index({ scheduledTime: 1 });
 alertSchema.index({ nextRetryAt: 1 });
+alertSchema.index({ snoozedUntil: 1 });
+alertSchema.index({ isStaffNotified: 1 });
 
 // Pre-save hook to set retry schedule
 alertSchema.pre('save', function(next) {
@@ -105,6 +133,32 @@ alertSchema.methods.incrementRetry = function() {
   if (this.retryCount >= this.maxRetries) {
     this.status = 'missed';
   }
+  return this.save();
+};
+
+// Method to snooze alert (15-min postpone, 1× limit)
+alertSchema.methods.snooze = function() {
+  if (this.snoozeCount >= 1) {
+    throw new Error('Alert has already been snoozed once');
+  }
+  this.status = 'snoozed';
+  this.snoozedUntil = new Date(Date.now() + 15 * 60 * 1000); // +15 min
+  this.snoozeCount += 1;
+  this.isVisible = false;
+  return this.save();
+};
+
+// Method to check if alert can be snoozed
+alertSchema.methods.canSnooze = function() {
+  return this.snoozeCount < 1 &&
+         this.status !== 'dismissed' &&
+         this.status !== 'acknowledged';
+};
+
+// Method to reappear alert after snooze expiry
+alertSchema.methods.reappearAfterSnooze = function() {
+  this.status = 'pending';
+  this.isVisible = true;
   return this.save();
 };
 

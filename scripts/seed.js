@@ -36,6 +36,7 @@ function makeUser(username, email, role, unitId, plainPassword, plainPin = '1234
     passwordHash,
     pinSalt,
     pinHash,
+    isActive: true,
     createdAt: new Date(),
     updatedAt: new Date(),
     lastLogin: null

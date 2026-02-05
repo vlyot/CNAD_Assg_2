@@ -17,13 +17,17 @@ interface AlarmModalProps {
   alarm: AlarmData | null
   onSnooze: () => void
   onComplete: () => void
+  isSnoozing?: boolean
 }
 
-export function AlarmModal({ open, alarm, onSnooze, onComplete }: AlarmModalProps) {
+export function AlarmModal({ open, alarm, onSnooze, onComplete, isSnoozing = false }: AlarmModalProps) {
   if (!alarm) return null
 
   const now = new Date()
   const currentTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+
+  // Check if snooze is disabled
+  const canSnooze = alarm.canSnooze !== false
 
   return (
     <DialogPrimitive.Root open={open}>
@@ -72,8 +76,9 @@ export function AlarmModal({ open, alarm, onSnooze, onComplete }: AlarmModalProp
                 size="lg"
                 className="flex-1 text-lg"
                 onClick={onSnooze}
+                disabled={!canSnooze || isSnoozing}
               >
-                Snooze
+                {isSnoozing ? 'Snoozing...' : canSnooze ? 'Snooze' : 'Already snoozed'}
               </Button>
               <Button
                 size="lg"
@@ -83,6 +88,11 @@ export function AlarmModal({ open, alarm, onSnooze, onComplete }: AlarmModalProp
                 Complete
               </Button>
             </div>
+            {alarm.snoozedUntil && (
+              <p className="text-sm text-muted-foreground mt-2">
+                Snoozed until {new Date(alarm.snoozedUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </p>
+            )}
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

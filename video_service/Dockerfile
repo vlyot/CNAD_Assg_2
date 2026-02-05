@@ -16,13 +16,14 @@ COPY package*.json ./
 
 # Install dependencies
 RUN npm install --omit=dev
+RUN npm install --platform=linux --arch=x64 sharp
 
 # Copy source code
 COPY src/ ./src/
 
 # Create non-root user
-RUN addgroup -g 1001 -S nodejs
-RUN adduser -S nodejs -u 1001
+RUN groupadd -g 1001 nodejs
+RUN useradd -r -u 1001 -g nodejs nodejs
 
 # Change ownership of the app directory
 RUN chown -R nodejs:nodejs /app

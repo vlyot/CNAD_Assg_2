@@ -5,9 +5,12 @@ import { ResidentLayout } from '@/components/ResidentLayout'
 import { LandingPage } from '@/pages/LandingPage'
 import { DashboardPage } from '@/pages/staff/DashboardPage'
 import { ResidentDetailsPage } from '@/pages/staff/ResidentDetailsPage'
+import { SchedulePage } from '@/pages/staff/SchedulePage'
 import KitchenMonitoringPage from '@/pages/staff/KitchenMonitoringPage'
+import { VouchersPage } from '@/pages/staff/VouchersPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { RequireAuth } from '@/components/RequireAuth'
+import { TabletSelectPage } from '@/pages/resident/TabletSelectPage'
 import { ProfileSelectPage } from '@/pages/resident/ProfileSelectPage'
 import { PinEntryPage } from '@/pages/resident/PinEntryPage'
 import { ResidentDashboardPage } from '@/pages/resident/DashboardPage'
@@ -44,13 +47,29 @@ function App() {
           }
         />
         <Route
-          path="/staff/kitchen"
+          path="/staff/resident/:id/schedule"
           element={
-            //<RequireAuth allowedRoles={['staff', 'admin']}>
-              <KitchenMonitoringPage />
-            //</RequireAuth>
+            <RequireAuth allowedRoles={['staff', 'admin']}>
+              <SchedulePage />
+            </RequireAuth>
           }
         />
+        <Route
+          path="/staff/vouchers"
+          element={
+            <RequireAuth allowedRoles={['staff', 'admin']}>
+              <VouchersPage />
+            </RequireAuth>
+          }
+        />
+      <Route
+        path="/staff/kitchen"
+        element={
+          //<RequireAuth allowedRoles={['staff', 'admin']}>
+            <KitchenMonitoringPage />
+          //</RequireAuth>
+        }
+      />
 
         {/* User management - admin only */}
         <Route
@@ -114,7 +133,8 @@ function App() {
 
         {/* Resident routes - wrapped in TabletAuthProvider via ResidentLayout */}
         <Route path="/resident" element={<ResidentLayout />}>
-          <Route index element={<ProfileSelectPage />} />
+          <Route index element={<TabletSelectPage />} />
+          <Route path="profiles" element={<ProfileSelectPage />} />
           <Route path="pin" element={<PinEntryPage />} />
           <Route path="dashboard" element={<ResidentDashboardPage />} />
           <Route path="setup" element={<TabletSetupPage />} />
