@@ -6,6 +6,23 @@ const Task = require('../models/task.model');
 const User = require('../models/user.model');
 const notificationService = require('./notification.service');
 const { iconForCategory } = require('../constants/iconMap');
+const fetch = require('node-fetch');
+
+// Helper function to fetch username from Account Service
+async function fetchUsername(userId) {
+  try {
+    const response = await fetch(`http://localhost:3001/api/users/${userId}`);
+    if (!response.ok) {
+      console.warn(`Failed to fetch username for userId ${userId}`);
+      return 'Unknown User';
+    }
+    const userData = await response.json();
+    return userData.username || 'Unknown User';
+  } catch (error) {
+    console.error(`Error fetching username for userId ${userId}:`, error.message);
+    return 'Unknown User';
+  }
+}
 
 class SchedulerService {
   constructor() {
@@ -170,6 +187,9 @@ class SchedulerService {
 
           const taskName = item.name || 'Task';
 
+          // Fetch username for staff message
+          const username = await fetchUsername(schedule.userId);
+
           const alert = new Alert({
             userId: schedule.userId,
             taskId: item.taskId,
@@ -177,7 +197,9 @@ class SchedulerService {
             type: 'overdue',
             title: `Task Overdue: ${taskName}`,
             taskName,
+            username,
             message: `You missed your scheduled task: ${taskName}. Please complete it as soon as possible.`,
+            staffMessage: `${username} missed their scheduled task: ${taskName}. Please follow up as soon as possible.`,
             scheduledTime: now,
             taskIcon: item.icon || iconForCategory(item.category),
             isStaffNotified: true

@@ -39,8 +39,9 @@ class NotificationService {
       alert: {
         _id: alert._id.toString(),
         userId: alert.userId,
+        username: alert.username,
         taskName: alert.taskName || alert.title,
-        message: alert.message,
+        message: alert.staffMessage || alert.message, // Use staffMessage for staff alerts
         scheduledTime: alert.scheduledTime,
         createdAt: alert.createdAt
       }

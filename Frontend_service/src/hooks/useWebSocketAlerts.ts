@@ -4,10 +4,12 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 interface Alert {
   _id: string;
   userId?: string;
+  username?: string;
   taskName: string;
   taskIcon?: string;
   title?: string;
   message: string;
+  staffMessage?: string;
   scheduledTime: string;
   createdAt?: string;
   canSnooze?: boolean;

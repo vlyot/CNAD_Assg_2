@@ -10,9 +10,11 @@ import { Button } from '@/components/ui/button'
 interface Alert {
   _id: string
   userId: string
+  username?: string
   taskName?: string
   title: string
   message: string
+  staffMessage?: string
   scheduledTime: string
   createdAt: string
   type: 'reminder' | 'overdue' | 'missed' | 'snoozed'
@@ -158,7 +160,7 @@ export function StaffAlertsPanel() {
                             {alert.taskName || alert.title}
                           </p>
                           <p className="text-xs text-muted-foreground line-clamp-2">
-                            {alert.message}
+                            {alert.staffMessage || alert.message}
                           </p>
                           <div className="flex items-center gap-2 mt-1.5">
                             <Badge

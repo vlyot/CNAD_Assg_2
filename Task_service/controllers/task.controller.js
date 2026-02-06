@@ -6,6 +6,23 @@ const Alert = require('../models/alert.model');
 const User = require('../models/user.model');
 const notificationService = require('../services/notification.service');
 const { iconForCategory } = require('../constants/iconMap');
+const fetch = require('node-fetch');
+
+// Helper function to fetch username from Account Service
+async function fetchUsername(userId) {
+  try {
+    const response = await fetch(`http://localhost:3001/api/users/${userId}`);
+    if (!response.ok) {
+      console.warn(`Failed to fetch username for userId ${userId}`);
+      return 'Unknown User';
+    }
+    const userData = await response.json();
+    return userData.username || 'Unknown User';
+  } catch (error) {
+    console.error(`Error fetching username for userId ${userId}:`, error.message);
+    return 'Unknown User';
+  }
+}
 
 // Get all tasks
 exports.getAllTasks = async (req, res) => {
@@ -137,6 +154,10 @@ exports.createTask = async (req, res) => {
         }
 
         const taskName = task.name || 'Task';
+
+        // Fetch username for staff message (only for overdue alerts)
+        const username = isOverdue ? await fetchUsername(residentUserId) : '';
+
         const alert = new Alert({
           userId: residentUserId,
           taskId: task._id,
@@ -144,9 +165,13 @@ exports.createTask = async (req, res) => {
           type: alertType,
           title: isOverdue ? `Task Overdue: ${taskName}` : `Task Reminder: ${taskName}`,
           taskName,
+          username,
           message: isOverdue
             ? `You missed your scheduled task: ${taskName}. Please complete it as soon as possible.`
             : `It's time to ${taskName.toLowerCase()}. ${task.description || ''}`,
+          staffMessage: isOverdue
+            ? `${username} missed their scheduled task: ${taskName}. Please follow up as soon as possible.`
+            : '',
           scheduledTime: atTime,
           taskIcon: task.icon || iconForCategory(task.category),
           isStaffNotified: isOverdue,

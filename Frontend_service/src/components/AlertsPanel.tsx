@@ -6,6 +6,7 @@ import { useWebSocketAlerts } from '@/hooks/useWebSocketAlerts';
 interface Alert {
   _id: string;
   userId: string;
+  username?: string;
   taskId: {
     _id: string;
     name: string;
@@ -21,6 +22,7 @@ interface Alert {
   type: 'reminder' | 'overdue' | 'missed' | 'snoozed';
   title: string;
   message: string;
+  staffMessage?: string;
   scheduledTime: string;
   status: 'pending' | 'sent' | 'acknowledged' | 'dismissed';
   acknowledgedAt?: string;
@@ -50,6 +52,7 @@ const AlertsPanel: React.FC<AlertsPanelProps> = ({ userId, onAlertAction }) => {
       return wsAlerts.map(wsAlert => ({
         _id: wsAlert._id,
         userId: wsAlert.userId || userId,
+        username: wsAlert.username,
         taskId: {
           _id: '',
           name: wsAlert.taskName,
@@ -65,6 +68,7 @@ const AlertsPanel: React.FC<AlertsPanelProps> = ({ userId, onAlertAction }) => {
         type: 'overdue' as const,
         title: wsAlert.title || wsAlert.taskName,
         message: wsAlert.message,
+        staffMessage: wsAlert.staffMessage,
         scheduledTime: wsAlert.scheduledTime,
         status: 'pending' as const,
         createdAt: wsAlert.createdAt || new Date().toISOString(),
@@ -267,7 +271,7 @@ const AlertsPanel: React.FC<AlertsPanelProps> = ({ userId, onAlertAction }) => {
                     </div>
                     
                     <p className="text-gray-600 mb-2">
-                      {alert.message}
+                      {alert.staffMessage || alert.message}
                     </p>
                     
                     <div className="flex items-center space-x-4 text-xs text-gray-500">
