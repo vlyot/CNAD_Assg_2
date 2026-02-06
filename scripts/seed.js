@@ -144,7 +144,8 @@ const sampleSchedules = [
         status: sampleTasks[0].status,
         time: '08:00',
         days: [1, 2, 3, 4, 5, 6, 7],
-        time_taken: sampleTasks[0].time_taken
+        time_taken: sampleTasks[0].time_taken,
+        tzOffsetMinutes: -480
       },
       {
         _id: new ObjectId(),
@@ -156,7 +157,8 @@ const sampleSchedules = [
         status: sampleTasks[1].status,
         time: '08:30',
         days: [1, 2, 3, 4, 5, 6, 7],
-        time_taken: sampleTasks[1].time_taken
+        time_taken: sampleTasks[1].time_taken,
+        tzOffsetMinutes: -480
       },
       {
         _id: new ObjectId(),
@@ -168,7 +170,8 @@ const sampleSchedules = [
         status: sampleTasks[2].status,
         time: '08:45',
         days: [1, 2, 3, 4, 5, 6, 7],
-        time_taken: sampleTasks[2].time_taken
+        time_taken: sampleTasks[2].time_taken,
+        tzOffsetMinutes: -480
       },
       {
         _id: new ObjectId(),
@@ -180,7 +183,8 @@ const sampleSchedules = [
         status: sampleTasks[3].status,
         time: '12:30',
         days: [1, 2, 3, 4, 5, 6, 7],
-        time_taken: sampleTasks[3].time_taken
+        time_taken: sampleTasks[3].time_taken,
+        tzOffsetMinutes: -480
       },
       {
         _id: new ObjectId(),
@@ -192,7 +196,8 @@ const sampleSchedules = [
         status: sampleTasks[4].status,
         time: '20:00',
         days: [1, 2, 3, 4, 5, 6, 7],
-        time_taken: sampleTasks[4].time_taken
+        time_taken: sampleTasks[4].time_taken,
+        tzOffsetMinutes: -480
       }
     ],
     createdAt: new Date(),

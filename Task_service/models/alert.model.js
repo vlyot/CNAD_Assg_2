@@ -35,9 +35,17 @@ const alertSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  username: {
+    type: String,
+    default: ''
+  },
   message: {
     type: String,
     required: true
+  },
+  staffMessage: {
+    type: String,
+    default: ''
   },
   scheduledTime: {
     type: Date,
