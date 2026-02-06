@@ -82,7 +82,7 @@ class SchedulerService {
         const items = schedule.schedule || [];
 
         for (const item of items) {
-          if (item.status === 'completed') continue;
+          if (['completed', 'missed'].includes(item.status)) continue;
           if (!item.taskId) continue;
 
           // Day-of-week gate: skip items not scheduled for today
@@ -100,8 +100,8 @@ class SchedulerService {
           const [itemH, itemM] = item.time.split(':').map(Number);
           const offset = item.tzOffsetMinutes || 0;
           const itemEpoch = new Date(now);
-          itemEpoch.setHours(itemH, itemM, 0, 0);
-          itemEpoch.setMinutes(itemEpoch.getMinutes() + offset);
+          itemEpoch.setUTCHours(itemH, itemM, 0, 0);
+          itemEpoch.setUTCMinutes(itemEpoch.getUTCMinutes() + offset);
           const diffSeconds = (now - itemEpoch) / 1000;
           if (diffSeconds < 0 || diffSeconds > 120) continue;
 
@@ -115,6 +115,13 @@ class SchedulerService {
           });
           if (existingAlert) continue;
 
+          // Validate task still exists in Task collection
+          const taskExists = await Task.findById(item.taskId).select('_id').lean();
+          if (!taskExists) {
+            console.log(`[Scheduler] Skipping alert for deleted task ${item.taskId}`);
+            continue;
+          }
+
           const taskName = item.name || 'Task';
           const taskDesc = item.description || '';
 
@@ -126,7 +133,7 @@ class SchedulerService {
             title: `Task Reminder: ${taskName}`,
             taskName,
             message: `It's time to ${taskName.toLowerCase()}. ${taskDesc}`,
-            scheduledTime: now,
+            scheduledTime: itemEpoch,
             taskIcon: item.icon || iconForCategory(item.category)
           });
 
@@ -156,7 +163,7 @@ class SchedulerService {
         const items = schedule.schedule || [];
 
         for (const item of items) {
-          if (item.status === 'completed') continue;
+          if (['completed', 'missed'].includes(item.status)) continue;
           if (!item.taskId) continue;
 
           // Day-of-week gate
@@ -170,9 +177,22 @@ class SchedulerService {
           const [itemH, itemM] = item.time.split(':').map(Number);
           const offset = item.tzOffsetMinutes || 0;
           const itemEpoch = new Date(now);
-          itemEpoch.setHours(itemH, itemM, 0, 0);
-          itemEpoch.setMinutes(itemEpoch.getMinutes() + offset);
-          if ((now - itemEpoch) / 1000 < 900) continue; // not yet overdue (< 15 min)
+          itemEpoch.setUTCHours(itemH, itemM, 0, 0);
+          itemEpoch.setUTCMinutes(itemEpoch.getUTCMinutes() + offset);
+          const overdueSeconds = (now - itemEpoch) / 1000;
+          if (overdueSeconds < 900) continue; // not yet overdue (< 15 min)
+
+          // 20-minute cutoff: mark as missed and stop alerting
+          if (overdueSeconds > 1200) {
+            if (item.status !== 'missed') {
+              await Schedule.updateOne(
+                { _id: schedule._id, 'schedule._id': item._id },
+                { $set: { 'schedule.$.status': 'missed' } }
+              );
+              console.log(`Task "${item.name}" marked as missed (20+ min overdue)`);
+            }
+            continue;
+          }
 
           // Duplicate guard: no unresolved overdue alert in the last 60 min
           const sixtyMinutesAgo = new Date(now.getTime() - 3600000);
@@ -184,6 +204,13 @@ class SchedulerService {
             createdAt: { $gte: sixtyMinutesAgo }
           });
           if (existingOverdueAlert) continue;
+
+          // Validate task still exists in Task collection
+          const taskExists = await Task.findById(item.taskId).select('_id').lean();
+          if (!taskExists) {
+            console.log(`[Scheduler] Skipping overdue alert for deleted task ${item.taskId}`);
+            continue;
+          }
 
           const taskName = item.name || 'Task';
 
@@ -200,7 +227,7 @@ class SchedulerService {
             username,
             message: `You missed your scheduled task: ${taskName}. Please complete it as soon as possible.`,
             staffMessage: `${username} missed their scheduled task: ${taskName}. Please follow up as soon as possible.`,
-            scheduledTime: now,
+            scheduledTime: itemEpoch,
             taskIcon: item.icon || iconForCategory(item.category),
             isStaffNotified: true
           });

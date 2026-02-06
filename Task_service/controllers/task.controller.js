@@ -131,8 +131,8 @@ exports.createTask = async (req, res) => {
       const [tH, tM] = (req.body.schedule.time || '00:00').split(':').map(Number);
       const tzOffset = req.body.schedule.tzOffsetMinutes || 0;
       const taskEpoch = new Date(now);
-      taskEpoch.setHours(tH, tM, 0, 0);
-      taskEpoch.setMinutes(taskEpoch.getMinutes() + tzOffset); // local → UTC
+      taskEpoch.setUTCHours(tH, tM, 0, 0);
+      taskEpoch.setUTCMinutes(taskEpoch.getUTCMinutes() + tzOffset); // local → UTC
       const diffSeconds = (now - taskEpoch) / 1000;
 
       console.log(`[createTask] Immediate alert check: taskTime=${req.body.schedule.time}, now=${now.toTimeString()}, diffSeconds=${diffSeconds}`);
@@ -188,14 +188,14 @@ exports.createTask = async (req, res) => {
       if (diffSeconds >= 0) {
         // Task time already passed — fire immediately
         console.log(`[createTask] Task time has passed (diffSeconds=${diffSeconds}), firing now`);
-        await fireAlert(now);
+        await fireAlert(taskEpoch);
       } else if (diffSeconds >= -120) {
         // Task time is within the next 120 seconds — schedule a delayed fire
         // so the resident gets the alert right on time, regardless of whether
         // the scheduler tick happens to align.
         const delayMs = Math.abs(diffSeconds) * 1000;
         console.log(`[createTask] Task time is ${Math.round(Math.abs(diffSeconds))}s away, scheduling alert in ${delayMs}ms`);
-        setTimeout(() => fireAlert(new Date()), delayMs);
+        setTimeout(() => fireAlert(taskEpoch), delayMs);
       } else {
         console.log(`[createTask] Task time is ${Math.round(Math.abs(diffSeconds))}s away, scheduler will handle it`);
       }
@@ -284,12 +284,20 @@ exports.deleteTask = async (req, res) => {
     const task = await Task.findByIdAndDelete(req.params.id);
     if (!task) return res.status(404).json({ message: "Task not found" });
 
+    // Remove from Schedule embedded arrays
     await Schedule.updateMany(
       { "schedule.taskId": task._id },
       { $pull: { schedule: { taskId: task._id } } }
     );
 
-    res.status(200).json({ message: "Task deleted successfully" });
+    // CASCADE DELETE: Remove all associated alerts to prevent ghost alerts
+    const deletedAlerts = await Alert.deleteMany({ taskId: task._id });
+    console.log(`[deleteTask] Deleted ${deletedAlerts.deletedCount} alerts for task ${task._id}`);
+
+    res.status(200).json({
+      message: "Task deleted successfully",
+      deletedAlerts: deletedAlerts.deletedCount
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
