@@ -103,7 +103,7 @@ export function ResidentCard({ resident }: ResidentCardProps) {
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => navigate(`/staff/resident/${resident.id}/schedule`)}
+            onClick={() => navigate(`/staff/resident/${resident.id}`)}
           >
             Edit Schedule
           </Button>

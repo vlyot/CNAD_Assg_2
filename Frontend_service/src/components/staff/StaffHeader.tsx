@@ -13,7 +13,12 @@ interface NavTabProps {
 
 function NavTab({ label, to, icon, badge }: NavTabProps) {
   const location = useLocation()
-  const isActive = location.pathname === to || location.pathname.startsWith(to + '/')
+
+  // For the root /staff route, only match exact path
+  // For other routes, match if the path starts with the route
+  const isActive = to === '/staff'
+    ? location.pathname === to
+    : location.pathname === to || location.pathname.startsWith(to + '/')
 
   return (
     <Link

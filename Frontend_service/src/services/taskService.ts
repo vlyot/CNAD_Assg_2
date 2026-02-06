@@ -9,6 +9,7 @@ export interface ScheduleTaskItem {
   name: string
   description: string
   category: string
+  icon: string       // emoji chosen by admin (may be empty for legacy tasks)
   priority: string
   status: string
   time: string       // HH:MM
@@ -30,15 +31,21 @@ export interface CreateTaskInput {
   description: string
   scheduledTime: string
   category?: string
+  icon?: string      // emoji override; scheduler falls back to category if empty
   schedule?: {
     userId: string
     time: string
     days: number[]
-    type?: string   // defaults to 'daily'
+    type?: string            // defaults to 'daily'
+    tzOffsetMinutes?: number // browser's getTimezoneOffset() — added to local HH:MM to get UTC
   }
 }
 
 export async function createTask(input: CreateTaskInput) {
+  if (input.schedule) {
+    input.schedule.tzOffsetMinutes = new Date().getTimezoneOffset()
+  }
+
   const res = await fetch(`${taskApi}/api/tasks`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -136,8 +143,14 @@ export async function deleteTask(taskId: string): Promise<void> {
 export async function updateEmbeddedTaskFields(
   scheduleId: string,
   taskItemId: string,
-  fields: { time?: string; days?: number[] }
+  fields: { time?: string; days?: number[]; tzOffsetMinutes?: number }
 ): Promise<ScheduleDocument> {
+  // Whenever the time is being changed, stamp the current browser offset so the
+  // scheduler can convert it to UTC correctly.
+  if (fields.time !== undefined) {
+    fields.tzOffsetMinutes = new Date().getTimezoneOffset()
+  }
+
   const res = await fetch(
     `${taskApi}/api/tasks/schedules/${encodeURIComponent(scheduleId)}/tasks/${encodeURIComponent(taskItemId)}/fields`,
     {
