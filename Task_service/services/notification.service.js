@@ -39,7 +39,7 @@ class NotificationService {
       alert: {
         _id: alert._id.toString(),
         userId: alert.userId,
-        taskName: alert.title,
+        taskName: alert.taskName || alert.title,
         message: alert.message,
         scheduledTime: alert.scheduledTime,
         createdAt: alert.createdAt
@@ -69,12 +69,14 @@ class NotificationService {
         message: alert.message,
         canSnooze: alert.canSnooze ? alert.canSnooze() : alert.snoozeCount < 1,
         snoozedUntil: alert.snoozedUntil,
-        taskName: alert.title,
-        scheduledTime: alert.scheduledTime ? new Date(alert.scheduledTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'now'
+        taskName: alert.taskName || alert.title,
+        taskIcon: alert.taskIcon || '📋',
+        // Send the ISO string directly - let the client format it in their timezone
+        scheduledTime: alert.scheduledTime ? alert.scheduledTime.toISOString() : new Date().toISOString()
       }
     };
 
-    this.app.locals.sendToResident(userId, payload);
+    this.app.locals.sendToResident(String(userId), payload);
     console.log(`[NotificationService] Emitted ALERT_VISIBLE to resident ${userId}`);
   }
 

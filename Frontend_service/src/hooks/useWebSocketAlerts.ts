@@ -5,6 +5,7 @@ interface Alert {
   _id: string;
   userId?: string;
   taskName: string;
+  taskIcon?: string;
   title?: string;
   message: string;
   scheduledTime: string;
@@ -46,6 +47,7 @@ export function useWebSocketAlerts(
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<number | null>(null);
   const reconnectAttemptsRef = useRef(0);
+  const isMountedRef = useRef(true);
 
   // Clear all alerts
   const clearAlerts = useCallback(() => {
@@ -67,6 +69,11 @@ export function useWebSocketAlerts(
 
   // Connect to WebSocket
   const connect = useCallback(() => {
+    // Guard: do not open a second connection if one is already live or in progress
+    if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
+
     try {
       const url = buildWebSocketUrl();
       console.log('[useWebSocketAlerts] Connecting to:', url);
@@ -138,15 +145,22 @@ export function useWebSocketAlerts(
         setIsConnected(false);
         wsRef.current = null;
 
+        // Only attempt reconnect if component is still mounted
+        if (!isMountedRef.current) {
+          return;
+        }
+
         // Attempt to reconnect with exponential backoff
         const maxAttempts = 5;
         if (reconnectAttemptsRef.current < maxAttempts) {
           const delay = Math.min(1000 * Math.pow(2, reconnectAttemptsRef.current), 30000);
           console.log(`[useWebSocketAlerts] Reconnecting in ${delay}ms (attempt ${reconnectAttemptsRef.current + 1}/${maxAttempts})`);
 
-          reconnectTimeoutRef.current = setTimeout(() => {
-            reconnectAttemptsRef.current += 1;
-            connect();
+          reconnectTimeoutRef.current = window.setTimeout(() => {
+            if (isMountedRef.current) {
+              reconnectAttemptsRef.current += 1;
+              connect();
+            }
           }, delay);
         } else {
           setError('Connection lost. Please refresh the page.');
@@ -165,22 +179,27 @@ export function useWebSocketAlerts(
 
   // Initialize connection on mount
   useEffect(() => {
-    // Validate params
+    // Validate params - silently wait if userId not yet available (auth loading)
     if (type === 'resident' && !userId) {
-      console.warn('[useWebSocketAlerts] Resident type requires userId');
-      setError('User ID required for resident connection');
+      // Don't log warning - this is expected during initial render before auth completes
       return;
     }
 
     connect();
 
+    // Set mounted flag
+    isMountedRef.current = true;
+
     // Cleanup on unmount
     return () => {
+      isMountedRef.current = false;
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
       }
       if (wsRef.current) {
-        console.log('[useWebSocketAlerts] Closing connection');
+        // Remove onclose handler to prevent reconnect attempts during unmount
+        wsRef.current.onclose = null;
         wsRef.current.close();
         wsRef.current = null;
       }

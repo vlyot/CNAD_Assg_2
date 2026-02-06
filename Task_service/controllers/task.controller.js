@@ -5,6 +5,7 @@ const Alert = require('../models/alert.model');
 // Load User stub model to satisfy Mongoose references
 const User = require('../models/user.model');
 const notificationService = require('../services/notification.service');
+const { iconForCategory } = require('../constants/iconMap');
 
 // Get all tasks
 exports.getAllTasks = async (req, res) => {
@@ -67,14 +68,16 @@ exports.createTask = async (req, res) => {
         name: task.name,
         description: task.description,
         category: task.category,
+        icon: task.icon || '',
         priority: task.priority,
         status: task.status,
-        time: req.body.schedule.time,                       // task time
+        time: req.body.schedule.time,                       // task time (local HH:MM)
         days: req.body.schedule.days || [1,2,3,4,5,6,7],
         time_taken: task.time_taken || 0,
+        tzOffsetMinutes: req.body.schedule.tzOffsetMinutes || 0,
       };
 
-      const scheduleDoc = await Schedule.findOneAndUpdate(
+      await Schedule.findOneAndUpdate(
         {
           userId: residentUserId,
           type: req.body.schedule.type || "daily",
@@ -91,8 +94,86 @@ exports.createTask = async (req, res) => {
           },
           $addToSet: { schedule: scheduleItem }
         },
-        { upsert: true, new: true }
+        { upsert: true }
       );
+
+      // Re-fetch as a live Mongoose document so we can trigger the pre-save
+      // hook that recalculates nextTrigger.  findOneAndUpdate bypasses hooks.
+      const scheduleDoc = await Schedule.findOne({
+        userId: residentUserId,
+        type: req.body.schedule.type || "daily",
+        isActive: true,
+      });
+      scheduleDoc.calculateNextTrigger();
+      await scheduleDoc.save();
+
+      // If the new task's time is already due (within 60 s) or overdue (15+ min),
+      // create and emit an alert immediately so the resident isn't left waiting
+      // for the next scheduler tick.
+      const now = new Date();
+      const [tH, tM] = (req.body.schedule.time || '00:00').split(':').map(Number);
+      const tzOffset = req.body.schedule.tzOffsetMinutes || 0;
+      const taskEpoch = new Date(now);
+      taskEpoch.setHours(tH, tM, 0, 0);
+      taskEpoch.setMinutes(taskEpoch.getMinutes() + tzOffset); // local → UTC
+      const diffSeconds = (now - taskEpoch) / 1000;
+
+      console.log(`[createTask] Immediate alert check: taskTime=${req.body.schedule.time}, now=${now.toTimeString()}, diffSeconds=${diffSeconds}`);
+
+      // Helper: create + emit alert for this task at the given moment
+      const fireAlert = async (atTime) => {
+        const isOverdue = ((atTime - taskEpoch) / 1000) >= 900;
+        const alertType = isOverdue ? 'overdue' : 'reminder';
+
+        const existing = await Alert.findOne({
+          taskId: task._id,
+          scheduleId: scheduleDoc._id,
+          type: alertType,
+          status: { $nin: ['acknowledged', 'dismissed'] },
+        });
+        if (existing) {
+          console.log(`[createTask] Alert already exists, skipping: ${existing._id}`);
+          return;
+        }
+
+        const taskName = task.name || 'Task';
+        const alert = new Alert({
+          userId: residentUserId,
+          taskId: task._id,
+          scheduleId: scheduleDoc._id,
+          type: alertType,
+          title: isOverdue ? `Task Overdue: ${taskName}` : `Task Reminder: ${taskName}`,
+          taskName,
+          message: isOverdue
+            ? `You missed your scheduled task: ${taskName}. Please complete it as soon as possible.`
+            : `It's time to ${taskName.toLowerCase()}. ${task.description || ''}`,
+          scheduledTime: atTime,
+          taskIcon: task.icon || iconForCategory(task.category),
+          isStaffNotified: isOverdue,
+        });
+        await alert.save();
+        console.log(`[createTask] Alert saved: ${alert._id}, emitting to userId: ${residentUserId}`);
+
+        if (isOverdue) {
+          notificationService.emitStaffAlert(alert);
+        }
+        notificationService.emitResidentAlert(residentUserId, alert);
+      };
+
+      if (diffSeconds >= 0) {
+        // Task time already passed — fire immediately
+        console.log(`[createTask] Task time has passed (diffSeconds=${diffSeconds}), firing now`);
+        await fireAlert(now);
+      } else if (diffSeconds >= -120) {
+        // Task time is within the next 120 seconds — schedule a delayed fire
+        // so the resident gets the alert right on time, regardless of whether
+        // the scheduler tick happens to align.
+        const delayMs = Math.abs(diffSeconds) * 1000;
+        console.log(`[createTask] Task time is ${Math.round(Math.abs(diffSeconds))}s away, scheduling alert in ${delayMs}ms`);
+        setTimeout(() => fireAlert(new Date()), delayMs);
+      } else {
+        console.log(`[createTask] Task time is ${Math.round(Math.abs(diffSeconds))}s away, scheduler will handle it`);
+      }
 
       return res.status(201).json({ task, schedule: scheduleDoc });
     }
@@ -244,7 +325,7 @@ exports.updateEmbeddedTaskStatus = async (req, res) => {
 exports.updateEmbeddedTaskFields = async (req, res) => {
   try {
     const { scheduleId, taskItemId } = req.params;
-    const { time, days } = req.body;
+    const { time, days, tzOffsetMinutes } = req.body;
 
     if (!time && !days) {
       return res.status(400).json({ message: "At least one of 'time' or 'days' is required" });
@@ -263,7 +344,10 @@ exports.updateEmbeddedTaskFields = async (req, res) => {
     }
 
     const setFields = {};
-    if (time !== undefined) setFields["schedule.$.time"] = time;
+    if (time !== undefined) {
+      setFields["schedule.$.time"] = time;
+      setFields["schedule.$.tzOffsetMinutes"] = tzOffsetMinutes || 0;
+    }
     if (days !== undefined) setFields["schedule.$.days"] = days;
 
     const updated = await Schedule.findOneAndUpdate(
@@ -291,14 +375,13 @@ exports.getUserTimetable = async (req, res) => {
     const targetDate = date ? new Date(date) : new Date();
     const dayOfWeek = targetDate.getDay() === 0 ? 7 : targetDate.getDay(); // Sun -> 7
 
-    // KNOWN ISSUE: three sibling $or keys on the same object — only the last one
-    // wins in MongoDB.  The userId and startDate filters are silently dropped.
-    // Track separately before fixing (affects date-range filtering only).
     const schedules = await Schedule.find({
       isActive: true,
-      $or: [{ userId }, { userId: null }, { userId: { $exists: false } }],
-      $or: [{ startDate: { $lte: targetDate } }, { startDate: { $exists: false } }],
-      $or: [{ endDate: { $gte: targetDate } }, { endDate: { $exists: false } }]
+      $and: [
+        { $or: [{ userId }, { userId: null }, { userId: { $exists: false } }] },
+        { $or: [{ startDate: { $lte: targetDate } }, { startDate: { $exists: false } }] },
+        { $or: [{ endDate: { $gte: targetDate } }, { endDate: { $exists: false } }] }
+      ]
     }).lean();
 
     // Flatten embedded tasks into rows for the UI
@@ -382,6 +465,22 @@ exports.acknowledgeAlert = async (req, res) => {
     }
 
     await alert.acknowledge();
+
+    // Mark the embedded task as completed in the schedule
+    // This ensures the resident dashboard shows the task as completed
+    if (alert.scheduleId && alert.taskId) {
+      await Schedule.updateOne(
+        {
+          _id: alert.scheduleId,
+          'schedule.taskId': alert.taskId
+        },
+        {
+          $set: {
+            'schedule.$.status': 'completed'
+          }
+        }
+      );
+    }
 
     // Emit WebSocket event to notify staff dashboards
     notificationService.emitAlertUpdate(alert._id, alert.status);

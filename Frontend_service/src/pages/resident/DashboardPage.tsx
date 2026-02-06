@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2, CheckCircle2, Calendar } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -10,18 +10,7 @@ import { useTabletAuth } from '@/context/TabletAuthContext';
 import { useWebSocketAlerts } from '@/hooks/useWebSocketAlerts';
 import type { AlarmData } from '@/types/alert';
 import type { TabletTask } from '@/types/resident';
-
-// Helper function to get icon for task category
-const getTaskIcon = (category: string): string => {
-  const icons: Record<string, string> = {
-    medication: '💊',
-    meals: '🍽️',
-    hygiene: '🪥',
-    chores: '🧹',
-    other: '📋'
-  };
-  return icons[category] || icons.other;
-};
+import { iconForCategory } from '@/constants/iconMap';
 
 // Helper function to determine task status based on time and completion
 const getTaskStatus = (taskStatus: string, scheduledTime: string): TabletTask['status'] => {
@@ -48,7 +37,7 @@ const transformScheduleToTabletTask = (row: any): TabletTask => {
     taskId: row.taskItemId,      // embedded task id
     scheduleId: row.scheduleId,
     name: embedded.name || "Untitled Task",
-    icon: getTaskIcon(embedded.category || "other"),
+    icon: embedded.icon || iconForCategory(embedded.category || "other"),
     scheduledTime: row.time,
     completedTime: embedded.status === "completed" ? row.time : undefined,
     status: getTaskStatus(embedded.status || "pending", row.time),
@@ -68,7 +57,10 @@ export function ResidentDashboardPage() {
   const { currentUser, isAuthenticated, isLoading, tabletConfig } = useTabletAuth();
 
   // WebSocket connection for real-time alerts
-  const { alerts: wsAlerts } = useWebSocketAlerts('resident', currentUser?.id);
+  const { alerts: wsAlerts, isConnected: wsConnected } = useWebSocketAlerts('resident', currentUser?.id);
+
+  // Track alert IDs that have already triggered the modal (avoids re-firing on poll)
+  const triggeredAlertsRef = useRef<Set<string>>(new Set());
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -85,77 +77,74 @@ export function ResidentDashboardPage() {
   }, [tabletConfig, isLoading, navigate]);
 
   // Fetch tasks from task service
-  useEffect(() => {
-    const fetchTasks = async () => {
-      if (!currentUser) return;
-      
-      try {
-        setLoading(true);
-        setError(null);
-        
-        // For demo purposes, use user1's ID. In real app, this would come from currentUser
-        // const userId = currentUser.id || '507f1f77bcf86cd799439011';
-        // const today = new Date().toISOString().split('T')[0];
+  const fetchTasks = useCallback(async () => {
+    if (!currentUser) return;
 
-        const residentId =
-          (currentUser as any)?.userId ||
-          (currentUser as any)?._id ||
-          (currentUser as any)?.id ||
-          null;
+    try {
+      setLoading(true);
+      setError(null);
 
-        if (!residentId) {
-          throw new Error("Resident ID not found in currentUser");
-        }
+      const residentId =
+        (currentUser as any)?.userId ||
+        (currentUser as any)?._id ||
+        (currentUser as any)?.id ||
+        null;
 
-        const today = new Date().toISOString().split("T")[0]
-        
-        const response = await fetch(
-          `http://localhost:3002/api/tasks/user/${residentId}/timetable?date=${today}`
-        );
-        
-        if (!response.ok) {
-          const text = await response.text().catch(() => "");
-          throw new Error(`Failed to fetch tasks (${response.status}): ${text}`);
-        }
-        
-        const schedules = await response.json();
-        const tabletTasks = schedules.map(transformScheduleToTabletTask);
-        
-        // Sort tasks by scheduled time
-        tabletTasks.sort((a: TabletTask, b: TabletTask) => a.scheduledTime.localeCompare(b.scheduledTime));
-        
-        setTasks(tabletTasks);
-      } catch (err) {
-        console.error('Error fetching tasks:', err);
-        setError((err as Error).message);
-        
-        // Fallback to mock data if API fails
-        setTasks([]);
-      } finally {
-        setLoading(false);
+      if (!residentId) {
+        throw new Error("Resident ID not found in currentUser");
       }
-    };
 
+      const d = new Date();
+      const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+      const response = await fetch(
+        `http://localhost:3002/api/tasks/user/${residentId}/timetable?date=${today}`
+      );
+
+      if (!response.ok) {
+        const text = await response.text().catch(() => "");
+        throw new Error(`Failed to fetch tasks (${response.status}): ${text}`);
+      }
+
+      const schedules = await response.json();
+      const tabletTasks = schedules.map(transformScheduleToTabletTask);
+
+      // Sort tasks by scheduled time
+      tabletTasks.sort((a: TabletTask, b: TabletTask) => a.scheduledTime.localeCompare(b.scheduledTime));
+
+      setTasks(tabletTasks);
+    } catch (err) {
+      console.error('Error fetching tasks:', err);
+      setError((err as Error).message);
+
+      // Fallback to mock data if API fails
+      setTasks([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [currentUser]);
+
+  useEffect(() => {
     if (isAuthenticated && currentUser) {
       fetchTasks();
-      
+
       // Set up polling for real-time updates
       const interval = setInterval(fetchTasks, 60000); // Refresh every minute
       return () => clearInterval(interval);
     }
-  }, [isAuthenticated, currentUser]);
+  }, [isAuthenticated, currentUser, fetchTasks]);
 
   // Show modal when WebSocket alert arrives
   useEffect(() => {
     if (wsAlerts.length > 0) {
       const latestAlert = wsAlerts[0];
-      // Determine icon based on task name or default
-      const icon = getTaskIcon('other');
+      if (latestAlert._id && triggeredAlertsRef.current.has(latestAlert._id)) return;
+      if (latestAlert._id) triggeredAlertsRef.current.add(latestAlert._id);
 
       setAlarmData({
         _id: latestAlert._id,
         taskName: latestAlert.taskName,
-        taskIcon: icon,
+        taskIcon: latestAlert.taskIcon || iconForCategory('other'),
         scheduledTime: latestAlert.scheduledTime,
         canSnooze: latestAlert.canSnooze,
         snoozedUntil: latestAlert.snoozedUntil,
@@ -164,6 +153,54 @@ export function ResidentDashboardPage() {
       setAlarmOpen(true);
     }
   }, [wsAlerts]);
+
+  // Polling fallback: when WebSocket is disconnected, poll for pending alerts
+  // every 30 seconds. Mirrors the hybrid approach used by the staff AlertsPanel.
+  useEffect(() => {
+    if (wsConnected || !isAuthenticated || !currentUser) return;
+
+    const residentId =
+      (currentUser as any)?.userId ||
+      (currentUser as any)?._id ||
+      (currentUser as any)?.id ||
+      null;
+    if (!residentId) return;
+
+    const pollAlerts = async () => {
+      try {
+        const res = await fetch(
+          `http://localhost:3002/api/tasks/user/${residentId}/alerts?status=pending`
+        );
+        if (!res.ok) return;
+        const alerts: Array<{ _id: string; isVisible?: boolean; taskName?: string; taskIcon?: string; scheduledTime?: string; canSnooze?: boolean; snoozedUntil?: string; message?: string }> = await res.json();
+
+        // Find the first visible alert we haven't already shown
+        const newAlert = alerts.find(
+          (a) => a.isVisible !== false && !triggeredAlertsRef.current.has(a._id)
+        );
+        if (newAlert) {
+          triggeredAlertsRef.current.add(newAlert._id);
+          setAlarmData({
+            _id: newAlert._id,
+            taskName: newAlert.taskName || 'Task',
+            taskIcon: newAlert.taskIcon || iconForCategory('other'),
+            scheduledTime: newAlert.scheduledTime || 'now',
+            canSnooze: newAlert.canSnooze,
+            snoozedUntil: newAlert.snoozedUntil,
+            message: newAlert.message
+          });
+          setAlarmOpen(true);
+        }
+      } catch (err) {
+        console.warn('[DashboardPage] Alert poll failed:', err);
+      }
+    };
+
+    // Poll immediately, then every 30 s while disconnected
+    pollAlerts();
+    const interval = setInterval(pollAlerts, 30000);
+    return () => clearInterval(interval);
+  }, [wsConnected, isAuthenticated, currentUser]);
 
   // Simulates a cron-triggered alarm by clicking a task card.
   // TODO: Replace with alert service polling/WebSocket when ready.
@@ -189,9 +226,11 @@ export function ResidentDashboardPage() {
           headers: { 'Content-Type': 'application/json' },
         });
         if (!res.ok) throw new Error('Failed to snooze alert');
-        // Scheduler will re-emit ALERT_VISIBLE after 15 min; no reload needed
+        // Close the modal
         setAlarmOpen(false);
         setAlarmData(null);
+        // Refresh the task list to show the snoozed task
+        await fetchTasks();
         return;
       }
 
@@ -206,14 +245,15 @@ export function ResidentDashboardPage() {
       });
       if (!res.ok) throw new Error('Failed to snooze task');
 
-      window.location.reload();
+      // Refresh the task list to show the snoozed task
+      await fetchTasks();
     } catch (err) {
       console.error('Error snoozing:', err);
     } finally {
       setIsSnoozing(false);
       setAlarmOpen(false);
     }
-  }, [alarmData, tasks]);
+  }, [alarmData, tasks, fetchTasks]);
 
   const handleComplete = useCallback(async () => {
     if (!alarmData) return;
@@ -226,9 +266,11 @@ export function ResidentDashboardPage() {
           headers: { 'Content-Type': 'application/json' },
         });
         if (!res.ok) throw new Error('Failed to acknowledge alert');
-        // Staff dashboard updated via ALERT_UPDATED WebSocket; no reload needed
+        // Close the modal
         setAlarmOpen(false);
         setAlarmData(null);
+        // Refresh the task list to show the completed task
+        await fetchTasks();
         return;
       }
 
@@ -243,18 +285,19 @@ export function ResidentDashboardPage() {
       });
       if (!res.ok) throw new Error('Failed to complete task');
 
-      window.location.reload();
+      // Refresh the task list to show the completed task
+      await fetchTasks();
     } catch (err) {
       console.error('Error completing task:', err);
     } finally {
       setAlarmOpen(false);
     }
-  }, [alarmData, tasks]);  
+  }, [alarmData, tasks, fetchTasks]);  
 
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentTime(new Date());
-    }, 60000);
+    }, 1000);
     return () => clearInterval(timer);
   }, []);
 

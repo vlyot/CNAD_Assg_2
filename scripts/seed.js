@@ -58,10 +58,10 @@ const sampleUnit = {
 };
 
 const sampleUsers = [
-  makeUser('user1', 'user1@example.com', 'resident', sampleUnit._id, 'password123', '1234'),
-  makeUser('user2', 'user2@example.com', 'resident', sampleUnit._id, 'password123', '1234'),
-  makeUser('staff1', 'staff1@example.com', 'staff', null, 'password123'),
-  makeUser('admin', 'admin@example.com', 'admin', null, 'password123')
+  { _id: new ObjectId(), ...makeUser('user1', 'user1@example.com', 'resident', sampleUnit._id, 'password123', '1234') },
+  { _id: new ObjectId(), ...makeUser('user2', 'user2@example.com', 'resident', sampleUnit._id, 'password123', '1234') },
+  { _id: new ObjectId(), ...makeUser('staff1', 'staff1@example.com', 'staff', null, 'password123') },
+  { _id: new ObjectId(), ...makeUser('admin', 'admin@example.com', 'admin', null, 'password123') },
 ];
 
 const sampleTasks = [
@@ -122,59 +122,79 @@ const sampleTasks = [
   }
 ];
 
+// One schedule doc per user with all tasks embedded in the `schedule` array.
+// This matches the format expected by getUserTimetable and createTask.
 const sampleSchedules = [
   {
     _id: new ObjectId(),
-    taskId: sampleTasks[0]._id, // Morning Medication
-    userId: sampleUsers[0]._id, // Assign to user1
+    userId: String(sampleUsers[0]._id), // user1
     type: 'daily',
-    time: '08:00',
-    days: [1, 2, 3, 4, 5, 6, 7], // 1 = Monday, 7 = Sunday
-    isActive: true,
-    createdAt: new Date(),
-    updatedAt: new Date()
-  },
-  {
-    _id: new ObjectId(),
-    taskId: sampleTasks[1]._id, // Breakfast
-    userId: sampleUsers[0]._id, // Assign to user1
-    type: 'daily',
-    time: '08:30',
+    time: '00:00',
     days: [1, 2, 3, 4, 5, 6, 7],
     isActive: true,
-    createdAt: new Date(),
-    updatedAt: new Date()
-  },
-  {
-    _id: new ObjectId(),
-    taskId: sampleTasks[2]._id, // Brush Teeth
-    userId: sampleUsers[0]._id, // Assign to user1
-    type: 'daily',
-    time: '08:45',
-    days: [1, 2, 3, 4, 5, 6, 7],
-    isActive: true,
-    createdAt: new Date(),
-    updatedAt: new Date()
-  },
-  {
-    _id: new ObjectId(),
-    taskId: sampleTasks[3]._id, // Lunch
-    userId: sampleUsers[0]._id, // Assign to user1
-    type: 'daily',
-    time: '12:30',
-    days: [1, 2, 3, 4, 5, 6, 7],
-    isActive: true,
-    createdAt: new Date(),
-    updatedAt: new Date()
-  },
-  {
-    _id: new ObjectId(),
-    taskId: sampleTasks[4]._id, // Evening Medication
-    userId: sampleUsers[0]._id, // Assign to user1
-    type: 'daily',
-    time: '20:00',
-    days: [1, 2, 3, 4, 5, 6, 7],
-    isActive: true,
+    startDate: new Date(),
+    schedule: [
+      {
+        _id: new ObjectId(),
+        taskId: sampleTasks[0]._id,
+        name: sampleTasks[0].name,
+        description: sampleTasks[0].description,
+        category: sampleTasks[0].category,
+        priority: sampleTasks[0].priority,
+        status: sampleTasks[0].status,
+        time: '08:00',
+        days: [1, 2, 3, 4, 5, 6, 7],
+        time_taken: sampleTasks[0].time_taken
+      },
+      {
+        _id: new ObjectId(),
+        taskId: sampleTasks[1]._id,
+        name: sampleTasks[1].name,
+        description: sampleTasks[1].description,
+        category: sampleTasks[1].category,
+        priority: sampleTasks[1].priority,
+        status: sampleTasks[1].status,
+        time: '08:30',
+        days: [1, 2, 3, 4, 5, 6, 7],
+        time_taken: sampleTasks[1].time_taken
+      },
+      {
+        _id: new ObjectId(),
+        taskId: sampleTasks[2]._id,
+        name: sampleTasks[2].name,
+        description: sampleTasks[2].description,
+        category: sampleTasks[2].category,
+        priority: sampleTasks[2].priority,
+        status: sampleTasks[2].status,
+        time: '08:45',
+        days: [1, 2, 3, 4, 5, 6, 7],
+        time_taken: sampleTasks[2].time_taken
+      },
+      {
+        _id: new ObjectId(),
+        taskId: sampleTasks[3]._id,
+        name: sampleTasks[3].name,
+        description: sampleTasks[3].description,
+        category: sampleTasks[3].category,
+        priority: sampleTasks[3].priority,
+        status: sampleTasks[3].status,
+        time: '12:30',
+        days: [1, 2, 3, 4, 5, 6, 7],
+        time_taken: sampleTasks[3].time_taken
+      },
+      {
+        _id: new ObjectId(),
+        taskId: sampleTasks[4]._id,
+        name: sampleTasks[4].name,
+        description: sampleTasks[4].description,
+        category: sampleTasks[4].category,
+        priority: sampleTasks[4].priority,
+        status: sampleTasks[4].status,
+        time: '20:00',
+        days: [1, 2, 3, 4, 5, 6, 7],
+        time_taken: sampleTasks[4].time_taken
+      }
+    ],
     createdAt: new Date(),
     updatedAt: new Date()
   }

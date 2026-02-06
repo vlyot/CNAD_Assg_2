@@ -21,6 +21,10 @@ const taskSchema = new mongoose.Schema({
     enum: ['hygiene', 'medication', 'meals', 'chores', 'other'],
     default: 'other'
   },
+  icon: {
+    type: String,
+    default: ''
+  },
   scheduledTime: {
     type: String,
     required: true

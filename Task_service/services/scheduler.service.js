@@ -5,6 +5,7 @@ const Task = require('../models/task.model');
 // Load User stub model to satisfy Mongoose references
 const User = require('../models/user.model');
 const notificationService = require('./notification.service');
+const { iconForCategory } = require('../constants/iconMap');
 
 class SchedulerService {
   constructor() {
@@ -49,26 +50,74 @@ class SchedulerService {
     }
   }
 
-  // Check schedules and create alerts
+  // Check schedules and create alerts — scans every embedded task's own time
   async checkAndCreateAlerts() {
     try {
       const now = new Date();
-      const oneMinuteFromNow = new Date(now.getTime() + 60000); // 1 minute from now
+      const todayDow = now.getDay() === 0 ? 7 : now.getDay(); // 1=Mon … 7=Sun
+      const nowH = now.getHours();
+      const nowM = now.getMinutes();
 
-      // Find schedules that need to trigger alerts
-      const dueSchedules = await Schedule.find({
-        isActive: true,
-        nextTrigger: { $lte: oneMinuteFromNow, $gte: now }
-      })
-      .populate('taskId');
+      // Load ALL active schedules — we filter per-item below
+      const activeSchedules = await Schedule.find({ isActive: true });
 
-      for (const schedule of dueSchedules) {
-        await this.createAlertForSchedule(schedule, now);
-        
-        // Update next trigger time
-        schedule.lastTriggered = now;
-        schedule.calculateNextTrigger();
-        await schedule.save();
+      for (const schedule of activeSchedules) {
+        const items = schedule.schedule || [];
+
+        for (const item of items) {
+          if (item.status === 'completed') continue;
+          if (!item.taskId) continue;
+
+          // Day-of-week gate: skip items not scheduled for today
+          const itemDays = Array.isArray(item.days) && item.days.length > 0
+            ? item.days
+            : schedule.days;
+          if (!itemDays.includes(todayDow)) continue;
+
+          // Time gate: fire if the task time fell within the last 120 seconds.
+          // 120 s covers two full scheduler ticks so that no task slips through
+          // even if setInterval drifts.  The 5-minute duplicate guard below
+          // prevents double-firing.
+          // item.time is local HH:MM as entered by the admin browser;
+          // tzOffsetMinutes converts it to true UTC for comparison.
+          const [itemH, itemM] = item.time.split(':').map(Number);
+          const offset = item.tzOffsetMinutes || 0;
+          const itemEpoch = new Date(now);
+          itemEpoch.setHours(itemH, itemM, 0, 0);
+          itemEpoch.setMinutes(itemEpoch.getMinutes() + offset);
+          const diffSeconds = (now - itemEpoch) / 1000;
+          if (diffSeconds < 0 || diffSeconds > 120) continue;
+
+          // Duplicate guard: no reminder/pending alert for this task in the last 5 min
+          const existingAlert = await Alert.findOne({
+            taskId: item.taskId,
+            scheduleId: schedule._id,
+            type: 'reminder',
+            status: { $nin: ['acknowledged', 'dismissed'] },
+            createdAt: { $gte: new Date(now.getTime() - 300000) }
+          });
+          if (existingAlert) continue;
+
+          const taskName = item.name || 'Task';
+          const taskDesc = item.description || '';
+
+          const alert = new Alert({
+            userId: schedule.userId,
+            taskId: item.taskId,
+            scheduleId: schedule._id,
+            type: 'reminder',
+            title: `Task Reminder: ${taskName}`,
+            taskName,
+            message: `It's time to ${taskName.toLowerCase()}. ${taskDesc}`,
+            scheduledTime: now,
+            taskIcon: item.icon || iconForCategory(item.category)
+          });
+
+          await alert.save();
+          console.log(`Created alert for task "${taskName}" (${item.time}) for user ${schedule.userId}`);
+
+          notificationService.emitResidentAlert(schedule.userId, alert);
+        }
       }
 
       // Check for overdue tasks
@@ -79,98 +128,67 @@ class SchedulerService {
     }
   }
 
-  // Create alert for a schedule
-  async createAlertForSchedule(schedule, now) {
-    try {
-      // Check if alert already exists for this schedule and time
-      const existingAlert = await Alert.findOne({
-        scheduleId: schedule._id,
-        scheduledTime: {
-          $gte: new Date(now.getTime() - 300000), // 5 minutes ago
-          $lte: new Date(now.getTime() + 300000)  // 5 minutes from now
-        }
-      });
-
-      if (existingAlert) {
-        return; // Alert already created
-      }
-
-      // ✅ prefer embedded task
-      const taskName = schedule.task?.name || schedule.taskId?.name || "Task";
-      const taskDesc = schedule.task?.description || schedule.taskId?.description || "";
-
-      // Create new alert
-      const alert = new Alert({
-        userId: schedule.userId,
-        taskId: schedule.taskId?.id || schedule.taskId,
-        scheduleId: schedule._id,
-        type: 'reminder',
-        title: `Task Reminder: ${taskName}`,
-        message: `It's time to ${taskName.toLowerCase()}. ${taskDesc}`,
-        scheduledTime: now,
-        taskIcon: schedule.task?.icon || schedule.taskId?.icon || '📋'
-      });
-
-      await alert.save();
-      console.log(`Created alert for task "${taskName}" for user ${schedule.userId}`);
-
-      // Emit WebSocket event to resident tablet
-      notificationService.emitResidentAlert(schedule.userId, alert);
-
-    } catch (error) {
-      console.error('Error creating alert:', error);
-    }
-  }
-
-  // Check for overdue tasks and create alerts
+  // Check for overdue tasks — item is overdue when its scheduled time is 15+ min in the past
   async checkOverdueTasks(now) {
     try {
-      const fifteenMinutesAgo = new Date(now.getTime() - 900000); // 15 minutes ago
+      const todayDow = now.getDay() === 0 ? 7 : now.getDay();
 
-      // Find schedules that should have triggered 15 minutes ago but task is not completed
-      const overdueSchedules = await Schedule.find({
-        isActive: true,
-        lastTriggered: { $lte: fifteenMinutesAgo }
-      })
-      .populate({
-        path: 'taskId',
-        match: { status: { $nin: ['completed'] } }
-      });
+      const activeSchedules = await Schedule.find({ isActive: true });
 
-      for (const schedule of overdueSchedules) {
-        if (!schedule.taskId) continue; // Skip if task is completed
+      for (const schedule of activeSchedules) {
+        const items = schedule.schedule || [];
 
-        // Check if overdue alert already exists
-        const existingOverdueAlert = await Alert.findOne({
-          scheduleId: schedule._id,
-          type: 'overdue',
-          status: { $nin: ['acknowledged', 'dismissed'] },
-          createdAt: { $gte: fifteenMinutesAgo }
-        });
+        for (const item of items) {
+          if (item.status === 'completed') continue;
+          if (!item.taskId) continue;
 
-        if (existingOverdueAlert) continue;
+          // Day-of-week gate
+          const itemDays = Array.isArray(item.days) && item.days.length > 0
+            ? item.days
+            : schedule.days;
+          if (!itemDays.includes(todayDow)) continue;
 
-        const taskName = schedule.task?.name || schedule.taskId?.name || "Task";
-        const taskDesc = schedule.task?.description || schedule.taskId?.description || "";
+          // Item is overdue if its time is 15+ minutes in the past.
+          // Apply tzOffsetMinutes (same local→UTC conversion as the reminder loop).
+          const [itemH, itemM] = item.time.split(':').map(Number);
+          const offset = item.tzOffsetMinutes || 0;
+          const itemEpoch = new Date(now);
+          itemEpoch.setHours(itemH, itemM, 0, 0);
+          itemEpoch.setMinutes(itemEpoch.getMinutes() + offset);
+          if ((now - itemEpoch) / 1000 < 900) continue; // not yet overdue (< 15 min)
 
-        // Create overdue alert with staff notification flag
-        const alert = new Alert({
-          userId: schedule.userId,
-          taskId: schedule.taskId?.id || schedule.taskId,
-          scheduleId: schedule._id,
-          type: 'overdue',
-          title: `Task Overdue: ${taskName}`,
-          message: `You missed your scheduled task: ${taskName}. Please complete it as soon as possible.`,
-          scheduledTime: now,
-          taskIcon: schedule.task?.icon || schedule.taskId?.icon || '📋',
-          isStaffNotified: true
-        });
+          // Duplicate guard: no unresolved overdue alert in the last 60 min
+          const sixtyMinutesAgo = new Date(now.getTime() - 3600000);
+          const existingOverdueAlert = await Alert.findOne({
+            taskId: item.taskId,
+            scheduleId: schedule._id,
+            type: 'overdue',
+            status: { $nin: ['acknowledged', 'dismissed'] },
+            createdAt: { $gte: sixtyMinutesAgo }
+          });
+          if (existingOverdueAlert) continue;
 
-        await alert.save();
-        console.log(`Created overdue alert for task "${taskName}" for user ${schedule.userId}`);
+          const taskName = item.name || 'Task';
 
-        // Emit WebSocket event to staff dashboard
-        notificationService.emitStaffAlert(alert);
+          const alert = new Alert({
+            userId: schedule.userId,
+            taskId: item.taskId,
+            scheduleId: schedule._id,
+            type: 'overdue',
+            title: `Task Overdue: ${taskName}`,
+            taskName,
+            message: `You missed your scheduled task: ${taskName}. Please complete it as soon as possible.`,
+            scheduledTime: now,
+            taskIcon: item.icon || iconForCategory(item.category),
+            isStaffNotified: true
+          });
+
+          await alert.save();
+          console.log(`Created overdue alert for task "${taskName}" (${item.time}) for user ${schedule.userId}`);
+
+          notificationService.emitStaffAlert(alert);
+          notificationService.emitResidentAlert(schedule.userId, alert);
+        }
       }
 
     } catch (error) {

@@ -31,6 +31,10 @@ const alertSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  taskName: {
+    type: String,
+    default: ''
+  },
   message: {
     type: String,
     required: true

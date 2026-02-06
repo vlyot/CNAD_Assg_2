@@ -5,7 +5,6 @@ import { ResidentLayout } from '@/components/ResidentLayout'
 import { LandingPage } from '@/pages/LandingPage'
 import { DashboardPage } from '@/pages/staff/DashboardPage'
 import { ResidentDetailsPage } from '@/pages/staff/ResidentDetailsPage'
-import { SchedulePage } from '@/pages/staff/SchedulePage'
 import KitchenMonitoringPage from '@/pages/staff/KitchenMonitoringPage'
 import { VouchersPage } from '@/pages/staff/VouchersPage'
 import { LoginPage } from '@/pages/LoginPage'
@@ -43,14 +42,6 @@ function App() {
           element={
             <RequireAuth allowedRoles={['staff', 'admin']}>
               <ResidentDetailsPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/staff/resident/:id/schedule"
-          element={
-            <RequireAuth allowedRoles={['staff', 'admin']}>
-              <SchedulePage />
             </RequireAuth>
           }
         />

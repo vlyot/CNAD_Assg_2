@@ -7,11 +7,13 @@ const scheduleTaskSchema = new mongoose.Schema({
   name: { type: String, required: true },
   description: { type: String, default: "" },
   category: { type: String, default: "other" },
+  icon:     { type: String, default: "" },
   priority: { type: String, default: "medium" },
   status: { type: String, default: "pending" },
   time: { type: String, required: true },
   days: { type: [Number], default: [1,2,3,4,5,6,7] },
-  time_taken: { type: Number, default: 0 }
+  time_taken: { type: Number, default: 0 },
+  tzOffsetMinutes: { type: Number, default: 0 }  // browser offset at creation; added to local HH:MM → UTC
 });
 
 const scheduleSchema = new mongoose.Schema({
@@ -100,7 +102,8 @@ scheduleSchema.pre('save', function(next) {
   next();
 });
 
-// Method to calculate next trigger time
+// Method to calculate next trigger time — scans all embedded task times
+// and picks the earliest upcoming one, respecting each item's own days array.
 scheduleSchema.methods.calculateNextTrigger = function() {
   if (!this.isActive) {
     this.nextTrigger = null;
@@ -108,28 +111,60 @@ scheduleSchema.methods.calculateNextTrigger = function() {
   }
 
   const now = new Date();
-  const [hours, minutes] = this.time.split(':').map(Number);
-  
-  // Find the next occurrence
-  let nextDate = new Date(now);
-  nextDate.setHours(hours, minutes, 0, 0);
-  
-  // If the time has passed today, move to tomorrow
-  if (nextDate <= now) {
-    nextDate.setDate(nextDate.getDate() + 1);
+  let earliest = null;
+
+  const items = Array.isArray(this.schedule) ? this.schedule : [];
+
+  // If there are embedded tasks, derive nextTrigger from them
+  if (items.length > 0) {
+    for (const item of items) {
+      if (item.status === 'completed') continue;
+      const [h, m] = (item.time || '00:00').split(':').map(Number);
+      const itemDays = Array.isArray(item.days) && item.days.length > 0
+        ? item.days
+        : this.days;
+
+      // Start from today at item.time, shifted to true UTC via stored offset
+      const offset = item.tzOffsetMinutes || 0;
+      let candidate = new Date(now);
+      candidate.setHours(h, m, 0, 0);
+      candidate.setMinutes(candidate.getMinutes() + offset);
+
+      // If already passed today, start from tomorrow
+      if (candidate <= now) {
+        candidate.setDate(candidate.getDate() + 1);
+      }
+
+      // Walk forward up to 7 days to find a valid day-of-week
+      for (let i = 0; i < 7; i++) {
+        const dow = candidate.getDay() === 0 ? 7 : candidate.getDay();
+        if (itemDays.includes(dow)) break;
+        candidate.setDate(candidate.getDate() + 1);
+      }
+
+      if (!earliest || candidate < earliest) {
+        earliest = candidate;
+      }
+    }
+  } else {
+    // Fallback: use the schedule-level time (legacy / empty schedule)
+    const [h, m] = (this.time || '00:00').split(':').map(Number);
+    earliest = new Date(now);
+    earliest.setHours(h, m, 0, 0);
+    if (earliest <= now) earliest.setDate(earliest.getDate() + 1);
+
+    for (let i = 0; i < 7; i++) {
+      const dow = earliest.getDay() === 0 ? 7 : earliest.getDay();
+      if (this.days.includes(dow)) break;
+      earliest.setDate(earliest.getDate() + 1);
+    }
   }
-  
-  // Find the next valid day
-  while (!this.days.includes(nextDate.getDay() === 0 ? 7 : nextDate.getDay())) {
-    nextDate.setDate(nextDate.getDate() + 1);
-  }
-  
-  // Check if it's before endDate if specified
-  if (this.endDate && nextDate > this.endDate) {
+
+  if (this.endDate && earliest && earliest > this.endDate) {
     this.nextTrigger = null;
     this.isActive = false;
   } else {
-    this.nextTrigger = nextDate;
+    this.nextTrigger = earliest;
   }
 };
 
