@@ -5,7 +5,6 @@ import { ResidentLayout } from '@/components/ResidentLayout'
 import { LandingPage } from '@/pages/LandingPage'
 import { DashboardPage } from '@/pages/staff/DashboardPage'
 import { ResidentDetailsPage } from '@/pages/staff/ResidentDetailsPage'
-import { SchedulePage } from '@/pages/staff/SchedulePage'
 import KitchenMonitoringPage from '@/pages/staff/KitchenMonitoringPage'
 import { VouchersPage } from '@/pages/staff/VouchersPage'
 import { LoginPage } from '@/pages/LoginPage'
@@ -15,6 +14,8 @@ import { ProfileSelectPage } from '@/pages/resident/ProfileSelectPage'
 import { PinEntryPage } from '@/pages/resident/PinEntryPage'
 import { ResidentDashboardPage } from '@/pages/resident/DashboardPage'
 import { TabletSetupPage } from '@/pages/resident/TabletSetupPage'
+import { StorePage } from '@/pages/resident/StorePage'
+import { RedemptionsPage } from '@/pages/resident/RedemptionsPage'
 import UsersPage from '@/pages/staff/UsersPage'
 import UserFormPage from '@/pages/staff/UserFormPage'
 import UnitsPage from '@/pages/staff/UnitsPage'
@@ -47,14 +48,6 @@ function App() {
           }
         />
         <Route
-          path="/staff/resident/:id/schedule"
-          element={
-            <RequireAuth allowedRoles={['staff', 'admin']}>
-              <SchedulePage />
-            </RequireAuth>
-          }
-        />
-        <Route
           path="/staff/vouchers"
           element={
             <RequireAuth allowedRoles={['staff', 'admin']}>
@@ -71,11 +64,11 @@ function App() {
         }
       />
 
-        {/* User management - admin only */}
+        {/* User management - staff and admin */}
         <Route
           path="/staff/users"
           element={
-            <RequireAuth allowedRoles={['admin']}>
+            <RequireAuth allowedRoles={['staff', 'admin']}>
               <UsersPage />
             </RequireAuth>
           }
@@ -83,7 +76,7 @@ function App() {
         <Route
           path="/staff/users/new"
           element={
-            <RequireAuth allowedRoles={['admin']}>
+            <RequireAuth allowedRoles={['staff', 'admin']}>
               <UserFormPage />
             </RequireAuth>
           }
@@ -91,17 +84,17 @@ function App() {
         <Route
           path="/staff/users/:userId"
           element={
-            <RequireAuth allowedRoles={['admin']}>
+            <RequireAuth allowedRoles={['staff', 'admin']}>
               <UserFormPage />
             </RequireAuth>
           }
         />
 
-        {/* Unit management - admin only */}
+        {/* Unit management - staff and admin */}
         <Route
           path="/staff/units"
           element={
-            <RequireAuth allowedRoles={['admin']}>
+            <RequireAuth allowedRoles={['staff', 'admin']}>
               <UnitsPage />
             </RequireAuth>
           }
@@ -109,7 +102,7 @@ function App() {
         <Route
           path="/staff/units/new"
           element={
-            <RequireAuth allowedRoles={['admin']}>
+            <RequireAuth allowedRoles={['staff', 'admin']}>
               <UnitFormPage />
             </RequireAuth>
           }
@@ -117,7 +110,7 @@ function App() {
         <Route
           path="/staff/units/:unitId"
           element={
-            <RequireAuth allowedRoles={['admin']}>
+            <RequireAuth allowedRoles={['staff', 'admin']}>
               <UnitDetailPage />
             </RequireAuth>
           }
@@ -125,7 +118,7 @@ function App() {
         <Route
           path="/staff/units/:unitId/edit"
           element={
-            <RequireAuth allowedRoles={['admin']}>
+            <RequireAuth allowedRoles={['staff', 'admin']}>
               <UnitFormPage />
             </RequireAuth>
           }
@@ -138,6 +131,8 @@ function App() {
           <Route path="pin" element={<PinEntryPage />} />
           <Route path="dashboard" element={<ResidentDashboardPage />} />
           <Route path="setup" element={<TabletSetupPage />} />
+          <Route path="store" element={<StorePage />} />
+          <Route path="redemptions" element={<RedemptionsPage />} />
         </Route>
 
         {/* Task Management Test Route */}

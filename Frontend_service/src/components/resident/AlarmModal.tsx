@@ -5,6 +5,7 @@
   component will be triggered by incoming alert events instead of click handlers.
 */
 
+import { useEffect } from 'react'
 import { Bell } from 'lucide-react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { Button } from '@/components/ui/button'
@@ -20,11 +21,68 @@ interface AlarmModalProps {
   isSnoozing?: boolean
 }
 
+// Play a 3-beep alarm tone via the Web Audio API when the modal opens.
+// Uses an OscillatorNode so no external audio file is needed.
+function useAlarmSound(open: boolean) {
+  useEffect(() => {
+    if (!open) return;
+
+    const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+
+    const beep = (startTime: number) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, startTime);
+      gain.gain.setValueAtTime(0.3, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.4);
+      osc.start(startTime);
+      osc.stop(startTime + 0.4);
+    };
+
+    // Three beeps spaced 0.5 s apart
+    beep(ctx.currentTime);
+    beep(ctx.currentTime + 0.5);
+    beep(ctx.currentTime + 1.0);
+
+    return () => {
+      // Close context after beeps finish
+      setTimeout(() => ctx.close(), 1600);
+    };
+  }, [open]);
+}
+
+// Normalise scheduledTime to a clean HH:MM string in SGT (Asia/Singapore timezone)
+// regardless of source format (ISO datetime from poll, locale string from WS, or plain HH:MM from click path).
+function formatScheduledTime(raw: string | undefined): string {
+  if (!raw) return 'now'
+  const d = new Date(raw)
+  if (!isNaN(d.getTime())) {
+    return d.toLocaleTimeString('en-SG', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Asia/Singapore',
+      hour12: true
+    })
+  }
+  return raw // already a short time string
+}
+
 export function AlarmModal({ open, alarm, onSnooze, onComplete, isSnoozing = false }: AlarmModalProps) {
+  // Hook must be called unconditionally (before any early returns)
+  useAlarmSound(open);
+
   if (!alarm) return null
 
   const now = new Date()
-  const currentTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  const currentTime = now.toLocaleTimeString('en-SG', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Singapore',
+    hour12: false
+  })
 
   // Check if snooze is disabled
   const canSnooze = alarm.canSnooze !== false
@@ -67,7 +125,7 @@ export function AlarmModal({ open, alarm, onSnooze, onComplete, isSnoozing = fal
             <div className="flex flex-col items-center gap-2">
               <span className="text-5xl">{alarm.taskIcon}</span>
               <h2 className="text-2xl font-semibold">{alarm.taskName}</h2>
-              <p className="text-muted-foreground">Scheduled for {alarm.scheduledTime}</p>
+              <p className="text-muted-foreground">Scheduled for {formatScheduledTime(alarm.scheduledTime)}</p>
             </div>
 
             <div className="flex gap-4 w-full mt-4">
@@ -90,7 +148,12 @@ export function AlarmModal({ open, alarm, onSnooze, onComplete, isSnoozing = fal
             </div>
             {alarm.snoozedUntil && (
               <p className="text-sm text-muted-foreground mt-2">
-                Snoozed until {new Date(alarm.snoozedUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                Snoozed until {new Date(alarm.snoozedUntil).toLocaleTimeString('en-SG', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  timeZone: 'Asia/Singapore',
+                  hour12: true
+                })}
               </p>
             )}
           </div>

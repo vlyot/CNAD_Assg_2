@@ -156,9 +156,11 @@ app.post('/api/gamification/redeem-voucher', async (req, res) => {
 });
 
 // GET /api/gamification/vouchers (audit log)
-app.get('/api/gamification/vouchers', async (_req, res) => {
+app.get('/api/gamification/vouchers', async (req, res) => {
   try {
-    const redemptions = await VoucherRedemption.find().sort({ createdAt: -1 }).lean();
+    const filter = {};
+    if (req.query.userId) filter.userId = String(req.query.userId);
+    const redemptions = await VoucherRedemption.find(filter).sort({ createdAt: -1 }).lean();
     return res.json(
       redemptions.map((r) => ({
         id: String(r._id),
@@ -166,9 +168,34 @@ app.get('/api/gamification/vouchers', async (_req, res) => {
         pointsSpent: r.pointsSpent,
         voucherCode: r.voucherCode,
         status: r.status,
-        createdAt: r.createdAt
+        createdAt: r.createdAt,
+        claimedAt: r.claimedAt
       }))
     );
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// POST /api/gamification/vouchers/:id/reveal
+app.post('/api/gamification/vouchers/:id/reveal', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const redemption = await VoucherRedemption.findById(id);
+    if (!redemption) return res.status(404).json({ message: 'Voucher not found' });
+
+    if (redemption.status !== 'claimed') {
+      redemption.status = 'claimed';
+      redemption.claimedAt = new Date();
+      await redemption.save();
+    }
+
+    return res.json({
+      id: String(redemption._id),
+      voucherCode: redemption.voucherCode,
+      status: redemption.status,
+      claimedAt: redemption.claimedAt
+    });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -198,6 +225,36 @@ app.get('/api/gamification/stats', async (_req, res) => {
       topUsers
     });
   } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// DELETE /api/gamification/user/:userId (cascade delete for user deletion)
+app.delete('/api/gamification/user/:userId', async (req, res) => {
+  try {
+    const { userId } = req.params;
+    console.log(`[deleteUserData] Deleting gamification data for userId: ${userId}`);
+
+    // Delete user gamification stats
+    const statsResult = await UserGamification.deleteMany({ userId });
+    console.log(`[deleteUserData] Deleted ${statsResult.deletedCount} user gamification records`);
+
+    // Delete user badges
+    const badgesResult = await UserBadge.deleteMany({ userId });
+    console.log(`[deleteUserData] Deleted ${badgesResult.deletedCount} user badges`);
+
+    // Delete user voucher redemptions
+    const vouchersResult = await VoucherRedemption.deleteMany({ userId });
+    console.log(`[deleteUserData] Deleted ${vouchersResult.deletedCount} voucher redemptions`);
+
+    return res.json({
+      message: 'User gamification data deleted successfully',
+      deletedStats: statsResult.deletedCount,
+      deletedBadges: badgesResult.deletedCount,
+      deletedVouchers: vouchersResult.deletedCount
+    });
+  } catch (err) {
+    console.error('[deleteUserData] Error:', err);
     res.status(500).json({ message: err.message });
   }
 });

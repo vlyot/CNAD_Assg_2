@@ -22,8 +22,18 @@ export function RequireAuth({
     return <Navigate to="/login" replace />;
   }
 
-  if (!allowedRoles.includes(user.role)) {
+  // Only redirect to home if user is authenticated but lacks the required role
+  // This prevents false redirects when user role is temporarily unavailable
+  if (user.role && !allowedRoles.includes(user.role)) {
+    console.warn(`User role "${user.role}" not in allowed roles:`, allowedRoles);
     return <Navigate to="/" replace />;
+  }
+
+  // If user.role is undefined/null but user is authenticated, redirect to login
+  // to force re-authentication and get proper user data
+  if (!user.role) {
+    console.warn('User authenticated but role is missing, redirecting to login');
+    return <Navigate to="/login" replace />;
   }
 
   return <>{children}</>;

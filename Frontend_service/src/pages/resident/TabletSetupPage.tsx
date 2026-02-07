@@ -7,12 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useTabletAuth } from '@/context/TabletAuthContext';
-import * as tabletService from '@/services/tabletService';
 
 export function TabletSetupPage() {
   const [tabletId, setTabletId] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,31 +26,11 @@ export function TabletSetupPage() {
       return;
     }
 
-    if (!username.trim()) {
-      setError('Admin username is required');
-      return;
-    }
-
-    if (!password.trim()) {
-      setError('Admin password is required');
-      return;
-    }
-
     setIsLoading(true);
 
     try {
-      // Login as admin to get JWT
-      const loginResponse = await tabletService.adminLogin(username, password);
-
-      // Verify the user is an admin
-      if (loginResponse.user.role !== 'admin') {
-        setError('Only admin accounts can configure tablets');
-        setIsLoading(false);
-        return;
-      }
-
-      // Configure tablet with admin token
-      configureTablet(tabletId.trim(), loginResponse.token, loginResponse.user.username);
+      // Just store the tablet ID - no authentication needed for tablet simulation
+      configureTablet(tabletId.trim(), '', '');
       setSuccess(true);
 
       // Redirect to profile select after a short delay
@@ -61,7 +38,7 @@ export function TabletSetupPage() {
         navigate('/resident');
       }, 1500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed');
+      setError(err instanceof Error ? err.message : 'Failed to configure tablet');
     } finally {
       setIsLoading(false);
     }
@@ -81,7 +58,7 @@ export function TabletSetupPage() {
           </div>
           <CardTitle>Tablet Setup</CardTitle>
           <CardDescription>
-            Configure this tablet using admin credentials.
+            Select which tablet this device represents.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -124,37 +101,14 @@ export function TabletSetupPage() {
                 <Label htmlFor="tabletId">Tablet ID</Label>
                 <Input
                   id="tabletId"
-                  placeholder="e.g., 12-345-tablet"
+                  placeholder="e.g., HDB-01-tablet"
                   value={tabletId}
                   onChange={(e) => setTabletId(e.target.value)}
                   disabled={isLoading}
                 />
                 <p className="text-xs text-muted-foreground">
-                  The tablet ID registered for this unit
+                  Select a tablet from the tablet selection page
                 </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="username">Admin Username</Label>
-                <Input
-                  id="username"
-                  placeholder="Enter admin username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  disabled={isLoading}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="password">Admin Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="Enter admin password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={isLoading}
-                />
               </div>
 
               <Button type="submit" className="w-full" disabled={isLoading}>

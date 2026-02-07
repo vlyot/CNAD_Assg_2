@@ -26,15 +26,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const checkAuth = useCallback(async () => {
     const storedToken = localStorage.getItem('auth_token');
+    const storedUser = localStorage.getItem('auth_user');
+
     if (!storedToken) {
       setState({ user: null, token: null, isLoading: false, isAuthenticated: false });
       return;
     }
 
+    // If we have both token and user in localStorage, use them temporarily
+    // while we verify with the server
+    if (storedUser) {
+      try {
+        const parsedUser = JSON.parse(storedUser) as User;
+        setState({ user: parsedUser, token: storedToken, isLoading: true, isAuthenticated: true });
+      } catch {
+        // If parsing fails, continue to server verification
+      }
+    }
+
     try {
       const { user } = await accountService.getMe();
+      // Update localStorage with fresh user data
+      localStorage.setItem('auth_user', JSON.stringify(user));
       setState({ user, token: storedToken, isLoading: false, isAuthenticated: true });
-    } catch {
+    } catch (error) {
+      console.error('Auth check failed:', error);
       localStorage.removeItem('auth_token');
       localStorage.removeItem('auth_user');
       setState({ user: null, token: null, isLoading: false, isAuthenticated: false });
