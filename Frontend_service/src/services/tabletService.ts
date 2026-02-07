@@ -3,34 +3,18 @@ import type { ApiError } from '../types/account';
 
 const API_URL = import.meta.env.VITE_ACCOUNT_API || 'http://localhost:3001';
 
-// Tablet-specific API instance with admin JWT authentication
+// Tablet-specific API instance (public endpoints for simulation)
 const tabletApi = axios.create({
   baseURL: API_URL,
   withCredentials: true,
 });
 
-// Inject device secret or tokens on every request
+// Inject resident token if available (for authenticated resident operations)
 tabletApi.interceptors.request.use((config) => {
-  // Priority 1: Device secret (for tablet operations)
-  const deviceSecret = localStorage.getItem('device_secret');
-  if (deviceSecret) {
-    config.headers['X-Device-Secret'] = deviceSecret;
-    return config;
-  }
-
-  // Priority 2: Admin token (for initial setup before device secret fetched)
-  const adminToken = localStorage.getItem('tablet_admin_token');
-  if (adminToken) {
-    config.headers.Authorization = `Bearer ${adminToken}`;
-    return config;
-  }
-
-  // Priority 3: Resident token (shouldn't be used for tablet API, but fallback)
   const residentToken = localStorage.getItem('resident_token');
   if (residentToken) {
     config.headers.Authorization = `Bearer ${residentToken}`;
   }
-
   return config;
 });
 
@@ -46,18 +30,7 @@ tabletApi.interceptors.response.use(
       !originalRequest._retry &&
       originalRequest.url !== '/api/auth/refresh'
     ) {
-      const hasDeviceSecret = !!localStorage.getItem('device_secret');
-
-      // If using device secret and got 401, don't retry - device secret is wrong
-      if (hasDeviceSecret) {
-        clearDeviceSecret();
-        clearTabletConfig();
-        clearResidentSession();
-        window.location.href = '/resident';
-        return Promise.reject(error);
-      }
-
-      // If using JWT, try refresh
+      // Try to refresh the resident JWT
       originalRequest._retry = true;
       try {
         const { data } = await tabletApi.post<{ token: string }>('/api/auth/refresh');
@@ -234,17 +207,4 @@ export function setResidentSession(token: string, user: TabletUser): void {
 export function clearResidentSession(): void {
   localStorage.removeItem('resident_token');
   localStorage.removeItem('resident_user');
-}
-
-// Device secret management
-export function getDeviceSecret(): string | null {
-  return localStorage.getItem('device_secret');
-}
-
-export function setDeviceSecret(secret: string): void {
-  localStorage.setItem('device_secret', secret);
-}
-
-export function clearDeviceSecret(): void {
-  localStorage.removeItem('device_secret');
 }

@@ -406,13 +406,16 @@ exports.getUserTimetable = async (req, res) => {
     console.log(`[getUserTimetable] Fetching for userId: ${userId}, date: ${date}`);
 
     const targetDate = date ? new Date(date) : new Date();
+    // Set to end of day to ensure startDate comparison works correctly
+    const endOfDay = new Date(targetDate);
+    endOfDay.setHours(23, 59, 59, 999);
     const dayOfWeek = targetDate.getDay() === 0 ? 7 : targetDate.getDay(); // Sun -> 7
 
     const schedules = await Schedule.find({
       isActive: true,
       $and: [
         { $or: [{ userId }, { userId: null }, { userId: { $exists: false } }] },
-        { $or: [{ startDate: { $lte: targetDate } }, { startDate: { $exists: false } }] },
+        { $or: [{ startDate: { $lte: endOfDay } }, { startDate: { $exists: false } }] },
         { $or: [{ endDate: { $gte: targetDate } }, { endDate: { $exists: false } }] }
       ]
     }).lean();
@@ -435,7 +438,6 @@ exports.getUserTimetable = async (req, res) => {
           task: t
         }));
     });
-
     rows.sort((a, b) => (a.time || "").localeCompare(b.time || ""));
     res.status(200).json(rows);
   } catch (error) {
@@ -665,6 +667,43 @@ exports.expireSnoozeTesting = async (req, res) => {
       alert: { _id: alert._id, snoozedUntil: alert.snoozedUntil, status: alert.status }
     });
   } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// CASCADE DELETE: Delete all user data (tasks, schedules, alerts)
+exports.deleteUserData = async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    console.log(`[deleteUserData] Deleting all data for userId: ${userId}`);
+
+    // Delete all tasks created by or assigned to this user
+    const tasksResult = await Task.deleteMany({
+      $or: [
+        { userId },
+        { assignedTo: userId },
+        { createdBy: userId }
+      ]
+    });
+    console.log(`[deleteUserData] Deleted ${tasksResult.deletedCount} tasks`);
+
+    // Delete all schedules for this user
+    const schedulesResult = await Schedule.deleteMany({ userId });
+    console.log(`[deleteUserData] Deleted ${schedulesResult.deletedCount} schedules`);
+
+    // Delete all alerts for this user
+    const alertsResult = await Alert.deleteMany({ userId });
+    console.log(`[deleteUserData] Deleted ${alertsResult.deletedCount} alerts`);
+
+    res.status(200).json({
+      message: 'User data deleted successfully',
+      deletedTasks: tasksResult.deletedCount,
+      deletedSchedules: schedulesResult.deletedCount,
+      deletedAlerts: alertsResult.deletedCount
+    });
+  } catch (error) {
+    console.error('[deleteUserData] Error:', error);
     res.status(500).json({ message: error.message });
   }
 };

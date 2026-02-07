@@ -229,6 +229,36 @@ app.get('/api/gamification/stats', async (_req, res) => {
   }
 });
 
+// DELETE /api/gamification/user/:userId (cascade delete for user deletion)
+app.delete('/api/gamification/user/:userId', async (req, res) => {
+  try {
+    const { userId } = req.params;
+    console.log(`[deleteUserData] Deleting gamification data for userId: ${userId}`);
+
+    // Delete user gamification stats
+    const statsResult = await UserGamification.deleteMany({ userId });
+    console.log(`[deleteUserData] Deleted ${statsResult.deletedCount} user gamification records`);
+
+    // Delete user badges
+    const badgesResult = await UserBadge.deleteMany({ userId });
+    console.log(`[deleteUserData] Deleted ${badgesResult.deletedCount} user badges`);
+
+    // Delete user voucher redemptions
+    const vouchersResult = await VoucherRedemption.deleteMany({ userId });
+    console.log(`[deleteUserData] Deleted ${vouchersResult.deletedCount} voucher redemptions`);
+
+    return res.json({
+      message: 'User gamification data deleted successfully',
+      deletedStats: statsResult.deletedCount,
+      deletedBadges: badgesResult.deletedCount,
+      deletedVouchers: vouchersResult.deletedCount
+    });
+  } catch (err) {
+    console.error('[deleteUserData] Error:', err);
+    res.status(500).json({ message: err.message });
+  }
+});
+
 connectDb()
   .then(async () => {
     await ensureBadges();

@@ -4,6 +4,7 @@ const TabletSession = require('../models/tabletSession.model');
 const RefreshToken = require('../models/refreshToken.model');
 const { hashPassword, makeSalt: makePasswordSalt } = require('../utils/password.utils');
 const { hashPin, makeSalt: makePinSalt } = require('../utils/pin.utils');
+const fetch = require('node-fetch');
 
 function sanitizeUser(user) {
   return {
@@ -294,6 +295,27 @@ async function deleteUser(req, res, next) {
 
     // Clean up orphaned refresh tokens
     await RefreshToken.deleteMany({ userId: user._id });
+
+    // Cascade delete related data from other services
+    const userIdString = String(user._id);
+
+    try {
+      // Delete tasks from Task Service (uses string userId)
+      await fetch(`http://localhost:3002/api/tasks/user/${userIdString}`, {
+        method: 'DELETE'
+      });
+    } catch (err) {
+      console.warn('Failed to delete user tasks:', err.message);
+    }
+
+    try {
+      // Delete gamification data from Gamification Service
+      await fetch(`http://localhost:3004/api/gamification/user/${userIdString}`, {
+        method: 'DELETE'
+      });
+    } catch (err) {
+      console.warn('Failed to delete user gamification data:', err.message);
+    }
 
     await User.deleteOne({ _id: user._id });
     return res.status(204).send();

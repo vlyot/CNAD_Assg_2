@@ -41,7 +41,8 @@ api.interceptors.response.use(
     if (
       error.response?.status === 401 &&
       !originalRequest._retry &&
-      originalRequest.url !== '/api/auth/refresh'
+      originalRequest.url !== '/api/auth/refresh' &&
+      originalRequest.url !== '/api/auth/me'  // Don't retry auth checks
     ) {
       originalRequest._retry = true;
 
@@ -50,11 +51,11 @@ api.interceptors.response.use(
       if (storedUser) {
         try {
           const user = JSON.parse(storedUser);
-          // Staff/admin don't have refresh tokens - just redirect to login
+          // Staff/admin don't have refresh tokens - just clear auth and let React Router handle redirect
           if (user.role === 'admin' || user.role === 'staff') {
             localStorage.removeItem('auth_token');
             localStorage.removeItem('auth_user');
-            window.location.href = '/login';
+            // Don't use window.location.href - let React Router handle navigation
             return Promise.reject(error);
           }
         } catch {
@@ -72,7 +73,7 @@ api.interceptors.response.use(
       } catch (refreshError) {
         localStorage.removeItem('auth_token');
         localStorage.removeItem('auth_user');
-        window.location.href = '/login';
+        // Don't use window.location.href - let React Router handle navigation
         return Promise.reject(refreshError);
       }
     }

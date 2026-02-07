@@ -5,6 +5,7 @@ const taskController = require('../controllers/task.controller');
 
 // Schedule and Timetable routes
 router.get('/user/:userId/timetable', taskController.getUserTimetable);
+router.delete('/user/:userId', taskController.deleteUserData);
 
 // Alert routes (order matters: specific routes before parameterized routes)
 router.get('/alerts/staff', taskController.getStaffAlerts);

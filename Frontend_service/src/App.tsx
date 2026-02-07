@@ -64,11 +64,11 @@ function App() {
         }
       />
 
-        {/* User management - admin only */}
+        {/* User management - staff and admin */}
         <Route
           path="/staff/users"
           element={
-            <RequireAuth allowedRoles={['admin']}>
+            <RequireAuth allowedRoles={['staff', 'admin']}>
               <UsersPage />
             </RequireAuth>
           }
@@ -76,7 +76,7 @@ function App() {
         <Route
           path="/staff/users/new"
           element={
-            <RequireAuth allowedRoles={['admin']}>
+            <RequireAuth allowedRoles={['staff', 'admin']}>
               <UserFormPage />
             </RequireAuth>
           }
@@ -84,17 +84,17 @@ function App() {
         <Route
           path="/staff/users/:userId"
           element={
-            <RequireAuth allowedRoles={['admin']}>
+            <RequireAuth allowedRoles={['staff', 'admin']}>
               <UserFormPage />
             </RequireAuth>
           }
         />
 
-        {/* Unit management - admin only */}
+        {/* Unit management - staff and admin */}
         <Route
           path="/staff/units"
           element={
-            <RequireAuth allowedRoles={['admin']}>
+            <RequireAuth allowedRoles={['staff', 'admin']}>
               <UnitsPage />
             </RequireAuth>
           }
@@ -102,7 +102,7 @@ function App() {
         <Route
           path="/staff/units/new"
           element={
-            <RequireAuth allowedRoles={['admin']}>
+            <RequireAuth allowedRoles={['staff', 'admin']}>
               <UnitFormPage />
             </RequireAuth>
           }
@@ -110,7 +110,7 @@ function App() {
         <Route
           path="/staff/units/:unitId"
           element={
-            <RequireAuth allowedRoles={['admin']}>
+            <RequireAuth allowedRoles={['staff', 'admin']}>
               <UnitDetailPage />
             </RequireAuth>
           }
@@ -118,7 +118,7 @@ function App() {
         <Route
           path="/staff/units/:unitId/edit"
           element={
-            <RequireAuth allowedRoles={['admin']}>
+            <RequireAuth allowedRoles={['staff', 'admin']}>
               <UnitFormPage />
             </RequireAuth>
           }

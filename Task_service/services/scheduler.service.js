@@ -28,6 +28,7 @@ class SchedulerService {
   constructor() {
     this.isRunning = false;
     this.intervalId = null;
+    this.lastResetDate = null;
   }
 
   // Start the scheduler
@@ -39,14 +40,16 @@ class SchedulerService {
 
     console.log('Starting task scheduler...');
     this.isRunning = true;
-    
+
     // Check for due tasks every minute
     this.intervalId = setInterval(async () => {
+      await this.checkDailyReset();
       await this.checkAndCreateAlerts();
       await this.checkSnoozeExpiry();
     }, 60000); // 1 minute
 
     // Run immediately on start
+    this.checkDailyReset();
     this.checkAndCreateAlerts();
     this.checkSnoozeExpiry();
   }
@@ -60,10 +63,50 @@ class SchedulerService {
 
     console.log('Stopping task scheduler...');
     this.isRunning = false;
-    
+
     if (this.intervalId) {
       clearInterval(this.intervalId);
       this.intervalId = null;
+    }
+  }
+
+  // Check if it's a new day and reset all completed/missed tasks to pending
+  async checkDailyReset() {
+    try {
+      const now = new Date();
+      const currentDate = now.toISOString().split('T')[0]; // YYYY-MM-DD
+
+      // Skip if we already reset today
+      if (this.lastResetDate === currentDate) {
+        return;
+      }
+
+      console.log(`[Daily Reset] New day detected: ${currentDate}. Starting daily task reset...`);
+
+      // Reset all tasks with status 'completed', 'missed', or 'snoozed' back to 'pending'
+      // This allows recurring tasks (everyday or specific days of the week) to reset each day
+      const result = await Schedule.updateMany(
+        {
+          isActive: true,
+          'schedule.status': { $in: ['completed', 'missed', 'snoozed'] }
+        },
+        {
+          $set: {
+            'schedule.$[elem].status': 'pending'
+          }
+        },
+        {
+          arrayFilters: [
+            { 'elem.status': { $in: ['completed', 'missed', 'snoozed'] } }
+          ]
+        }
+      );
+
+      this.lastResetDate = currentDate;
+      console.log(`[Daily Reset] Successfully reset ${result.modifiedCount} schedules. Tasks are now pending for ${currentDate}.`);
+
+    } catch (error) {
+      console.error('[Daily Reset] Error resetting tasks:', error);
     }
   }
 

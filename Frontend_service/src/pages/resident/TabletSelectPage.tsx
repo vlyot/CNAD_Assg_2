@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader2, Tablet } from 'lucide-react';
+import { Loader2, Tablet, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -18,29 +18,37 @@ export function TabletSelectPage() {
   const { configureTablet } = useTabletAuth();
   const [tablets, setTablets] = useState<TabletInfo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchTablets = async () => {
-      try {
-        // Fetch all tablets without authentication (for development)
-        const response = await fetch('http://localhost:3001/api/tablets');
+  const fetchTablets = async () => {
+    try {
+      // Fetch all tablets without authentication (for development)
+      const response = await fetch('http://localhost:3001/api/tablets');
 
-        if (!response.ok) {
-          throw new Error('Failed to fetch tablets');
-        }
-
-        const data = await response.json();
-        setTablets(data);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load tablets');
-      } finally {
-        setIsLoading(false);
+      if (!response.ok) {
+        throw new Error('Failed to fetch tablets');
       }
-    };
 
+      const data = await response.json();
+      setTablets(data);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load tablets');
+    } finally {
+      setIsLoading(false);
+      setIsRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
     fetchTablets();
   }, []);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await fetchTablets();
+  };
 
   const handleSelectTablet = (tablet: TabletInfo) => {
     // Store tablet config in localStorage (no auth token needed for development)
@@ -67,7 +75,18 @@ export function TabletSelectPage() {
       )}
 
       <div className="text-center">
-        <h1 className="text-4xl font-bold mb-2">Select a Tablet</h1>
+        <div className="flex items-center justify-center gap-4 mb-2">
+          <h1 className="text-4xl font-bold">Select a Tablet</h1>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            title="Refresh tablet list"
+          >
+            <RefreshCw className={`size-5 ${isRefreshing ? 'animate-spin' : ''}`} />
+          </Button>
+        </div>
         <p className="text-muted-foreground text-lg">
           Choose which tablet to simulate
         </p>
