@@ -30,8 +30,8 @@ interface TabletAuthState {
 }
 
 interface TabletAuthContextValue extends TabletAuthState {
-  // Setup tablet with admin credentials
-  configureTablet: (tabletId: string, adminToken: string, adminUsername: string) => void;
+  // Setup tablet (just stores tablet ID for simulation)
+  configureTablet: (tabletId: string, adminToken?: string, adminUsername?: string) => void;
   // Clear tablet configuration
   clearConfig: () => void;
   // Fetch available profiles
@@ -72,7 +72,7 @@ export function TabletAuthProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
-  const configureTablet = useCallback((tabletId: string, adminToken: string, adminUsername: string) => {
+  const configureTablet = useCallback((tabletId: string, adminToken = '', adminUsername = '') => {
     tabletService.setTabletConfig(tabletId, adminToken, adminUsername);
     setState((prev) => ({
       ...prev,
