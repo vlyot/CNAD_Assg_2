@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { ResidentHeader } from '@/components/resident/ResidentHeader'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -17,6 +18,7 @@ function formatDate(value: string | undefined | null) {
 }
 
 export function RedemptionsPage() {
+  const navigate = useNavigate()
   const { currentUser } = useTabletAuth()
   const [vouchers, setVouchers] = useState<VoucherRedemption[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -60,11 +62,21 @@ export function RedemptionsPage() {
     <div className="min-h-screen bg-background">
       <ResidentHeader currentTime={new Date()} />
       <main className="container mx-auto px-6 py-6 space-y-6">
-        <div>
-          <h1 className="text-2xl font-semibold">Redemptions</h1>
-          <p className="text-sm text-muted-foreground">
-            View and reveal your voucher codes.
-          </p>
+         <div className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold">Redemptions</h1>
+            <p className="text-sm text-muted-foreground">
+              View and reveal your voucher codes.
+            </p>
+          </div>
+
+          <Button
+            variant="outline"
+            onClick={() => navigate('/resident/dashboard')}
+            disabled={loading}
+          >
+            ← Back to Dashboard
+          </Button>
         </div>
 
         {error && <p className="text-sm text-destructive">{error}</p>}

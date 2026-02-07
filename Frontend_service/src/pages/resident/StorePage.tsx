@@ -60,11 +60,21 @@ export function StorePage() {
     <div className="min-h-screen bg-background">
       <ResidentHeader currentTime={new Date()} />
       <main className="container mx-auto px-6 py-6 space-y-6">
-        <div>
+        <div className="flex items-start justify-between gap-4">
+          <div>
           <h1 className="text-2xl font-semibold">Voucher Store</h1>
           <p className="text-sm text-muted-foreground">
             Use your points to redeem vouchers.
           </p>
+          </div>
+
+          <Button
+            variant="outline"
+            onClick={() => navigate('/resident/dashboard')}
+            disabled={loading}
+          >
+            ← Back to Dashboard
+          </Button>
         </div>
 
         <Card>
