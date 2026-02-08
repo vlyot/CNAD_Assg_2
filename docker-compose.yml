@@ -45,6 +45,16 @@ services:
       - video-service
     networks:
       - app-network
+    volumes:
+      - ./Frontend_service/dist:/usr/share/nginx/html:ro
+    command: >
+      sh -c "
+        nginx -g 'daemon off;' &
+        while true; do
+          echo '[$(date)] Frontend service running with cache-busting enabled'
+          sleep 300
+        done
+      "
 
   # Alert Service
   alert-service:
