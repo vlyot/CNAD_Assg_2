@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import * as tf from '@tensorflow/tfjs';
 import * as cocoSsd from '@tensorflow-models/coco-ssd';
+import axios from 'axios';
 
 interface DetectionResult {
   type: 'detection_result';
@@ -38,34 +39,41 @@ interface DetectionHistory {
 }
 
 const VideoStreamer: React.FC = () => {
+  const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const wsRef = useRef<WebSocket | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const animationFrameRef = useRef<number | null>(null);
-  const imageRef = useRef<HTMLImageElement | null>(null);
 
   const [isStreaming, setIsStreaming] = useState(false);
-  const [isConnected, setIsConnected] = useState(false);
   const [detectionResult, setDetectionResult] = useState<DetectionResult | null>(null);
   const [detectionHistory, setDetectionHistory] = useState<DetectionHistory[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [model, setModel] = useState<cocoSsd.ObjectDetection | null>(null);
   const [isModelLoading, setIsModelLoading] = useState(true);
-  const [isReceivingStream, setIsReceivingStream] = useState(false);
+  const [hasCamera, setHasCamera] = useState(true);
 
-  const WEBSOCKET_URL = import.meta.env.VITE_VIDEO_SERVICE_URL || 'ws://localhost:3005';
-//test
+  const API_URL = import.meta.env.VITE_VIDEO_API_URL || 'http://localhost:3005';
+  
+  // Cache busting to force reload
+  const CACHE_BUST = Date.now();
+
+  console.log('[VideoStreamer] Component initialized, API_URL:', API_URL, 'Cache bust:', CACHE_BUST);
+
   // Load AI model
   useEffect(() => {
+    console.log('[VideoStreamer] Starting AI model loading...');
     const loadModel = async () => {
       try {
+        console.log('[VideoStreamer] Initializing TensorFlow...');
         await tf.ready();
+        console.log('[VideoStreamer] TensorFlow ready, loading COCO-SSD model...');
         const loadedModel = await cocoSsd.load();
         setModel(loadedModel);
         setIsModelLoading(false);
-        console.log('AI Model loaded successfully');
+        console.log('[VideoStreamer] ✅ AI Model loaded successfully');
       } catch (error) {
-        console.error('Error loading AI model:', error);
+        console.error('[VideoStreamer] ❌ Error loading AI model:', error);
         setIsModelLoading(false);
         setError('Failed to load AI model');
       }
@@ -74,96 +82,117 @@ const VideoStreamer: React.FC = () => {
     loadModel();
   }, []);
 
-  // Initialize WebSocket connection
-  const initializeWebSocket = useCallback(() => {
-    try {
-      const ws = new WebSocket(WEBSOCKET_URL);
-      wsRef.current = ws;
-
-      ws.onopen = () => {
-        console.log('Connected to video service');
-        setIsConnected(true);
-        setError(null);
-      };
-
-      ws.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          
-          if (data.type === 'video_frame') {
-            // Display received video frame
-            if (imageRef.current && !isPaused) {
-              imageRef.current.src = `data:image/jpeg;base64,${data.data}`;
-            }
-          } else if (data.type === 'stream_started') {
-            setIsReceivingStream(true);
-            console.log('Video stream started');
-          } else if (data.type === 'stream_stopped') {
-            setIsReceivingStream(false);
-            console.log('Video stream stopped');
-          } else if (data.type === 'detection_history') {
-            setDetectionHistory(data.data);
-          } else if (data.type === 'error') {
-            setError(data.message);
-          }
-        } catch (err) {
-          console.error('Error parsing WebSocket message:', err);
+  // Check camera availability
+  useEffect(() => {
+    console.log('[VideoStreamer] Checking camera availability...');
+    const checkCamera = async () => {
+      try {
+        console.log('[VideoStreamer] Requesting media devices...');
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        console.log('[VideoStreamer] Found devices:', devices);
+        const videoDevices = devices.filter(device => device.kind === 'videoinput');
+        console.log('[VideoStreamer] Video devices found:', videoDevices.length, videoDevices);
+        setHasCamera(videoDevices.length > 0);
+        if (videoDevices.length === 0) {
+          console.warn('[VideoStreamer] ⚠️ No video devices found');
+          setError('No camera devices available');
+        } else {
+          console.log('[VideoStreamer] ✅ Camera available');
         }
-      };
-
-      ws.onclose = () => {
-        console.log('Disconnected from video service');
-        setIsConnected(false);
-        // Attempt to reconnect after 3 seconds
-        setTimeout(initializeWebSocket, 3000);
-      };
-
-      ws.onerror = (error) => {
-        console.error('WebSocket error:', error);
-        setError('Connection error');
-      };
-
-    } catch (err) {
-      console.error('Error initializing WebSocket:', err);
-      setError('Failed to connect to video service');
-    }
-  }, [WEBSOCKET_URL]);
-
-  // Start video streaming from server
-  const startStreaming = async () => {
-    try {
-      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-        wsRef.current.send(JSON.stringify({ type: 'start_stream' }));
-        setIsStreaming(true);
-        setError(null);
-      } else {
-        setError('WebSocket not connected');
+      } catch (error) {
+        console.error('[VideoStreamer] ❌ Error checking camera:', error);
+        setHasCamera(false);
+        setError('Camera access not available');
       }
-    } catch (err) {
-      console.error('Error starting stream:', err);
-      setError('Failed to start video stream');
+    };
+
+    checkCamera();
+  }, []);
+
+  // Start camera stream
+  const startCamera = async () => {
+    try {
+      console.log('[VideoStreamer] 🎥 Starting camera...');
+      if (!videoRef.current) {
+        console.error('[VideoStreamer] Video ref not available');
+        return;
+      }
+
+      console.log('[VideoStreamer] Requesting camera access with constraints:', {
+        video: {
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+          facingMode: 'environment'
+        },
+        audio: false
+      });
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+          facingMode: 'environment'
+        },
+        audio: false
+      });
+
+      console.log('[VideoStreamer] ✅ Camera stream obtained:', stream);
+      videoRef.current.srcObject = stream;
+      streamRef.current = stream;
+      setIsStreaming(true);
+      setError(null);
+
+      console.log('[VideoStreamer] ✅ Camera started successfully');
+    } catch (error) {
+      console.error('[VideoStreamer] ❌ Error accessing camera:', error);
+      setError('Failed to access camera. Please ensure camera permissions are granted.');
+      setIsStreaming(false);
     }
   };
 
-  // Stop video streaming from server
-  const stopStreaming = () => {
+  // Stop camera stream
+  const stopCamera = () => {
     try {
-      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-        wsRef.current.send(JSON.stringify({ type: 'stop_stream' }));
+      console.log('[VideoStreamer] 🛑 Stopping camera...');
+      if (streamRef.current) {
+        console.log('[VideoStreamer] Stopping media tracks...');
+        streamRef.current.getTracks().forEach(track => {
+          console.log('[VideoStreamer] Stopping track:', track.kind, track.label);
+          track.stop();
+        });
+        streamRef.current = null;
       }
+
+      if (videoRef.current) {
+        console.log('[VideoStreamer] Clearing video srcObject...');
+        videoRef.current.srcObject = null;
+      }
+
       setIsStreaming(false);
-      setIsReceivingStream(false);
-    } catch (err) {
-      console.error('Error stopping stream:', err);
+      setIsPaused(false);
+      
+      if (animationFrameRef.current) {
+        console.log('[VideoStreamer] Canceling animation frame...');
+        cancelAnimationFrame(animationFrameRef.current);
+        animationFrameRef.current = null;
+      }
+
+      console.log('[VideoStreamer] ✅ Camera stopped');
+    } catch (error) {
+      console.error('[VideoStreamer] ❌ Error stopping camera:', error);
     }
   };
 
   // Analyze dish status based on predictions
   const analyzeDishStatus = useCallback((predictions: cocoSsd.DetectedObject[]) => {
+    console.log('[VideoStreamer] 🍽️ Analyzing dish status from predictions:', predictions);
+    
     const dishClasses = ['bowl', 'plate', 'cup', 'fork', 'knife', 'spoon', 'food'];
     const relevantPredictions = predictions.filter(p => 
       dishClasses.some(cls => p.class.toLowerCase().includes(cls))
     );
+    
+    console.log('[VideoStreamer] Relevant predictions:', relevantPredictions);
     
     // Simple logic for dish completion detection
     const hasFood = relevantPredictions.some(p => p.class.toLowerCase().includes('food'));
@@ -174,6 +203,8 @@ const VideoStreamer: React.FC = () => {
       ['bowl', 'plate', 'cup'].some(dish => p.class.toLowerCase().includes(dish))
     );
     
+    console.log('[VideoStreamer] Detection analysis:', { hasFood, hasUtensils, hasDishware });
+    
     let status: 'empty' | 'preparing' | 'in_progress' | 'completed' = 'empty';
     if (hasFood && hasUtensils && hasDishware) {
       status = 'completed';
@@ -183,11 +214,14 @@ const VideoStreamer: React.FC = () => {
       status = 'preparing';
     }
     
-    return {
+    const result = {
       status,
       confidence: calculateConfidence(relevantPredictions),
       items: relevantPredictions.map(p => p.class)
     };
+    
+    console.log('[VideoStreamer] 📊 Dish status analysis result:', result);
+    return result;
   }, []);
 
   // Calculate confidence score
@@ -198,20 +232,41 @@ const VideoStreamer: React.FC = () => {
   }, []);
 
   // Process video frame for dish detection
-  const processVideoFrame = useCallback(async (imageElement: HTMLImageElement) => {
-    if (!model || isModelLoading) return;
+  const processVideoFrame = useCallback(async () => {
+    if (!model || isModelLoading || !videoRef.current || !canvasRef.current || isPaused) {
+      console.log('[VideoStreamer] ⏭️ Skipping frame processing:', {
+        hasModel: !!model,
+        isModelLoading,
+        hasVideo: !!videoRef.current,
+        hasCanvas: !!canvasRef.current,
+        isPaused
+      });
+      return;
+    }
 
     try {
-      // Create a canvas to process the image
-      const canvas = document.createElement('canvas');
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
       const ctx = canvas.getContext('2d');
-      if (!ctx) return;
+      
+      if (!ctx) {
+        console.error('[VideoStreamer] ❌ Could not get canvas context');
+        return;
+      }
 
-      canvas.width = imageElement.naturalWidth || 640;
-      canvas.height = imageElement.naturalHeight || 480;
-      ctx.drawImage(imageElement, 0, 0);
+      // Set canvas dimensions to match video
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
 
+      // Draw current video frame to canvas
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      console.log('[VideoStreamer] 🖼️ Processing frame for AI detection...');
+
+      // Run object detection
       const predictions = await model.detect(canvas);
+      console.log('[VideoStreamer] 🤖 AI detection results:', predictions);
+      
       const dishStatus = analyzeDishStatus(predictions);
       
       const result: DetectionResult = {
@@ -225,65 +280,62 @@ const VideoStreamer: React.FC = () => {
         }))
       };
       
+      console.log('[VideoStreamer] 📤 Detection result:', result);
       setDetectionResult(result);
       setDetectionHistory(prev => [{
         timestamp: new Date().toISOString(),
         ...dishStatus
       }, ...prev.slice(0, 9)]);
-      
+
       // Send result to server for storage
-      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-        wsRef.current.send(JSON.stringify(result));
+      try {
+        console.log('[VideoStreamer] 📡 Sending detection result to server:', API_URL);
+        await axios.post(`${API_URL}/api/detection-result`, {
+          dishStatus,
+          predictions: result.predictions
+        });
+        console.log('[VideoStreamer] ✅ Detection result saved to server');
+      } catch (error) {
+        console.error('[VideoStreamer] ❌ Error saving detection result:', error);
       }
       
     } catch (error) {
-      console.error('Error processing frame:', error);
+      console.error('[VideoStreamer] ❌ Error processing frame:', error);
     }
-  }, [model, isModelLoading, analyzeDishStatus]);
+  }, [model, isModelLoading, isPaused, analyzeDishStatus, API_URL]);
 
-  // Capture and send frame for analysis
-  const captureFrame = useCallback(() => {
-    if (!imageRef.current || !model || isModelLoading || 
-        !isStreaming || isPaused || !isReceivingStream) {
-      return;
-    }
-
-    processVideoFrame(imageRef.current);
-    
-    // Schedule next frame capture
-    animationFrameRef.current = requestAnimationFrame(captureFrame);
-  }, [isStreaming, isPaused, isReceivingStream, model, isModelLoading, processVideoFrame]);
-
-  // Initialize WebSocket on component mount
-  useEffect(() => {
-    initializeWebSocket();
-    return () => {
-      if (wsRef.current) {
-        wsRef.current.close();
+  // Start frame capture loop
+  const startDetection = useCallback(() => {
+    console.log('[VideoStreamer] 🎬 Starting detection loop...');
+    const detect = async () => {
+      await processVideoFrame();
+      
+      if (!isPaused && isStreaming) {
+        animationFrameRef.current = requestAnimationFrame(detect);
       }
     };
-  }, [initializeWebSocket]);
+    
+    detect();
+  }, [processVideoFrame, isPaused, isStreaming]);
 
-  // Start frame capture when streaming and connected
+  // Start detection when camera is ready
   useEffect(() => {
-    if (isStreaming && isReceivingStream && !isPaused) {
-      // Start capturing frames after a short delay
+    if (isStreaming && model && !isModelLoading) {
+      console.log('[VideoStreamer] 🚀 Camera and model ready, starting detection...');
+      // Wait a moment for camera to initialize
       const timeoutId = setTimeout(() => {
-        captureFrame();
+        startDetection();
       }, 1000);
+      
       return () => clearTimeout(timeoutId);
-    } else if (animationFrameRef.current) {
-      cancelAnimationFrame(animationFrameRef.current);
     }
-  }, [isStreaming, isReceivingStream, isPaused, captureFrame]);
+  }, [isStreaming, model, isModelLoading, startDetection]);
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
-      stopStreaming();
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
+      console.log('[VideoStreamer] 🧹 Cleaning up component...');
+      stopCamera();
     };
   }, []);
 
@@ -307,26 +359,35 @@ const VideoStreamer: React.FC = () => {
     }
   };
 
+  console.log('[VideoStreamer] 🎨 Rendering component, state:', {
+    isStreaming,
+    isModelLoading,
+    hasCamera,
+    error,
+    isPaused,
+    detectionResult: detectionResult?.dishStatus.status
+  });
+
   return (
     <div className="space-y-6">
-      {/* Connection Status */}
+      {/* Camera Status */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Camera className="w-5 h-5" />
-            Kitchen Monitoring System
+            Kitchen Camera Detection System
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-4">
-            <Badge variant={isConnected ? "default" : "destructive"}>
-              {isConnected ? "Connected" : "Disconnected"}
+            <Badge variant={hasCamera ? "default" : "destructive"}>
+              {hasCamera ? "Camera Available" : "No Camera"}
+            </Badge>
+            <Badge variant={isModelLoading ? "secondary" : "default"}>
+              {isModelLoading ? "Loading AI Model" : "AI Model Ready"}
             </Badge>
             <Badge variant={isStreaming ? "default" : "secondary"}>
-              {isStreaming ? "Streaming" : "Not Streaming"}
-            </Badge>
-            <Badge variant={isReceivingStream ? "default" : "secondary"}>
-              {isReceivingStream ? "Receiving Feed" : "No Feed"}
+              {isStreaming ? "Camera Active" : "Camera Inactive"}
             </Badge>
           </div>
 
@@ -340,8 +401,8 @@ const VideoStreamer: React.FC = () => {
           <div className="flex gap-2">
             {!isStreaming ? (
               <Button 
-                onClick={startStreaming}
-                disabled={!isConnected}
+                onClick={startCamera}
+                disabled={!hasCamera || isModelLoading}
                 className="flex items-center gap-2"
               >
                 <Camera className="w-4 h-4" />
@@ -349,7 +410,7 @@ const VideoStreamer: React.FC = () => {
               </Button>
             ) : (
               <Button 
-                onClick={stopStreaming}
+                onClick={stopCamera}
                 variant="destructive"
                 className="flex items-center gap-2"
               >
@@ -365,47 +426,50 @@ const VideoStreamer: React.FC = () => {
                 className="flex items-center gap-2"
               >
                 {isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
-                {isPaused ? "Resume" : "Pause"}
+                {isPaused ? "Resume Detection" : "Pause Detection"}
               </Button>
             )}
           </div>
         </CardContent>
       </Card>
 
-      {/* Video Stream */}
+      {/* Camera Feed */}
       <Card>
         <CardHeader>
-          <CardTitle>Live Kitchen Feed</CardTitle>
+          <CardTitle>Live Camera Feed</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="relative">
-            <img
-              ref={imageRef}
-              alt="Kitchen Camera Feed"
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
               className="w-full rounded-lg bg-black"
               style={{ maxHeight: '480px' }}
-              onError={(e) => {
-                console.error('Image error:', e);
-                setError('Video stream error occurred');
-              }}
-              onLoad={() => {
-                console.log('Frame loaded');
-              }}
             />
             <canvas
               ref={canvasRef}
               className="hidden"
             />
-            {isPaused && (
+            {isPaused && isStreaming && (
               <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded-lg">
-                <div className="text-white text-lg font-semibold">Paused</div>
+                <div className="text-white text-lg font-semibold">Detection Paused</div>
               </div>
             )}
-            {!isReceivingStream && (
+            {!isStreaming && hasCamera && (
               <div className="absolute inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center rounded-lg">
                 <div className="text-white text-center">
                   <CameraOff className="w-12 h-12 mx-auto mb-2 opacity-50" />
-                  <p className="text-sm">No video feed</p>
+                  <p className="text-sm">Camera is off</p>
+                </div>
+              </div>
+            )}
+            {!hasCamera && (
+              <div className="absolute inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center rounded-lg">
+                <div className="text-white text-center">
+                  <AlertCircle className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">No camera available</p>
                 </div>
               </div>
             )}

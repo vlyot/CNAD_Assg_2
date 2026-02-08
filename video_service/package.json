@@ -1,7 +1,7 @@
 {
   "name": "video-service",
   "version": "1.0.0",
-  "description": "Kitchen video streaming and dish detection service",
+  "description": "Kitchen dish detection service using browser camera",
   "main": "src/server.js",
   "type": "module",
   "scripts": {
@@ -11,21 +11,18 @@
   },
   "dependencies": {
     "express": "^4.18.2",
-    "ws": "^8.14.2",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
-    "mongodb": "^6.3.0",
-    "sharp": "^0.33.1",
-    "multer": "^1.4.5-lts.1"
+    "mongodb": "^6.3.0"
   },
   "devDependencies": {
     "nodemon": "^3.0.2",
     "jest": "^29.7.0"
   },
   "keywords": [
-    "video-streaming",
     "dish-detection",
-    "kitchen-monitoring"
+    "kitchen-monitoring",
+    "camera-detection"
   ],
   "author": "",
   "license": "MIT"
