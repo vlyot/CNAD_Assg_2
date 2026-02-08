@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader2, CheckCircle2, Calendar, Trophy } from 'lucide-react';
+import { Loader2, CheckCircle2, Calendar, Trophy, Camera, Eye, EyeOff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ResidentHeader } from '@/components/resident/ResidentHeader';
@@ -12,6 +12,7 @@ import { getUserGamification } from '@/services/gamificationService';
 import type { AlarmData } from '@/types/alert';
 import type { TabletTask } from '@/types/resident';
 import { iconForCategory } from '@/constants/iconMap';
+import VideoStreamer from '@/components/kitchen/VideoStreamer';
 
 // Helper function to determine task status based on time and completion
 const getTaskStatus = (taskStatus: string, scheduledTime: string): TabletTask['status'] => {
@@ -54,6 +55,7 @@ export function ResidentDashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [isSnoozing, setIsSnoozing] = useState(false);
   const [points, setPoints] = useState(0);
+  const [showVideoStreamer, setShowVideoStreamer] = useState(false);
   const navigate = useNavigate();
 
   const { currentUser, isAuthenticated, isLoading, tabletConfig } = useTabletAuth();
@@ -352,22 +354,53 @@ export function ResidentDashboardPage() {
             <TaskCard key={task.id} task={task} />
           ))}
         </div>
+
+        {/* VideoStreamer Component - Hidden by default, positioned at bottom of tasks */}
+        {showVideoStreamer && (
+          <div className="mt-4 max-h-80 overflow-y-auto">
+            <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-semibold text-gray-700">Kitchen Camera Detection</h3>
+                <button
+                  onClick={() => setShowVideoStreamer(false)}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <EyeOff className="w-4 h-4" />
+                </button>
+              </div>
+              <VideoStreamer />
+            </div>
+          </div>
+        )}
       </main>
 
       <footer className="px-6 py-2 border-t border-border">
-        <div className="flex items-center gap-4 text-sm">
-          <Badge variant="outline" className="gap-2 text-green-500 border-green-800">
-            <CheckCircle2 className="size-4" />
-            {completedTasks.length} completed
-          </Badge>
-          <Badge variant="outline" className="gap-2 text-yellow-500 border-yellow-800">
-            <Calendar className="size-4" />
-            {upcomingTasks.length} upcoming
-          </Badge>
-          <Badge variant="outline" className="gap-2 text-blue-500 border-blue-800">
-            <Trophy className="size-4" />
-            {points} points
-          </Badge>
+        <div className="flex items-center justify-between w-full">
+          <div className="flex items-center gap-4 text-sm">
+            <Badge variant="outline" className="gap-2 text-green-500 border-green-800">
+              <CheckCircle2 className="size-4" />
+              {completedTasks.length} completed
+            </Badge>
+            <Badge variant="outline" className="gap-2 text-yellow-500 border-yellow-800">
+              <Calendar className="size-4" />
+              {upcomingTasks.length} upcoming
+            </Badge>
+            <Badge variant="outline" className="gap-2 text-blue-500 border-blue-800">
+              <Trophy className="size-4" />
+              {points} points
+            </Badge>
+          </div>
+          
+          {/* VideoStreamer Toggle Button - Moved to footer */}
+          <button
+            onClick={() => setShowVideoStreamer(!showVideoStreamer)}
+            className="flex items-center gap-2 px-3 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded-md transition-colors opacity-50 hover:opacity-100"
+            title="Toggle Kitchen Camera Detection"
+          >
+            {showVideoStreamer ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+            <Camera className="w-3 h-3" />
+            {showVideoStreamer ? 'Hide Camera' : 'Show Camera'}
+          </button>
         </div>
       </footer>
 
