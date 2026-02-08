@@ -5,7 +5,8 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)](https://reactjs.org/)
 [![Node.js](https://img.shields.io/badge/Node.js-20.x-339933?logo=node.js)](https://nodejs.org/)
 
-> **CNAD Assignment 2** | School of Infocomm Technology | Duration: 26 Jan - 13 Feb 2026 | Team: Kai, Dingxuan, Haiwen, Zhenghao
+> **CNAD Assignment 2** 
+> Team: Kai, Dingxuan, Haiwen, Edison, Evan
 
 ---
 
@@ -14,20 +15,21 @@
 1. [Executive Summary](#executive-summary)
 2. [Problem Statement & Solution](#problem-statement--solution)
 3. [Cloud-Native Architecture](#cloud-native-architecture)
-4. [Resiliency & Fault Tolerance](#resiliency--fault-tolerance)
-5. [Scalability Design](#scalability-design)
-6. [Requirements Mapping](#requirements-mapping)
-7. [Technology Stack](#technology-stack)
-8. [System Architecture](#system-architecture)
-9. [API Documentation](#api-documentation)
-10. [Data Models](#data-models)
-11. [Security Architecture](#security-architecture)
-12. [Setup & Deployment](#setup--deployment)
-13. [Design Rationale](#design-rationale)
-14. [Engineering Showcase](#engineering-showcase)
-15. [Git Practices](#git-practices)
-16. [Future Enhancements](#future-enhancements)
-17. [Team Contributions](#team-contributions)
+4. [Features](#features)
+5. [Resiliency & Fault Tolerance](#resiliency--fault-tolerance)
+6. [Scalability Design](#scalability-design)
+7. [Requirements Mapping](#requirements-mapping)
+8. [Technology Stack](#technology-stack)
+9. [System Architecture](#system-architecture)
+10. [API Documentation](#api-documentation)
+11. [Data Models](#data-models)
+12. [Security Architecture](#security-architecture)
+13. [Setup & Deployment](#setup--deployment)
+14. [Design Rationale](#design-rationale)
+15. [Engineering Showcase](#engineering-showcase)
+16. [Git Practices](#git-practices)
+17. [Future Enhancements](#future-enhancements)
+18. [Team Contributions](#team-contributions)
 
 ---
 
@@ -37,26 +39,26 @@
 
 ### Key Features
 
-- 🔔 **Real-Time Task Reminders**: WebSocket-powered alerts with 15-minute advance notifications
-- 🎮 **Gamification System**: Points, streaks, badges, and voucher redemptions to motivate consistent task completion
-- 📱 **Tablet-First Design**: Simplified UI with large buttons, emoji icons, and PIN-based authentication
-- 👨‍⚕️ **Remote Staff Monitoring**: Dashboard for care staff to monitor task completion without intrusive supervision
-- 🔄 **Offline Support**: Task completion queuing with automatic sync when connectivity restored
-- ⏰ **Smart Snooze**: 15-minute snooze with 1× limit to prevent task avoidance
-- 🌐 **Multi-Resident Support**: Up to 2 residents per tablet with separate profiles
+- **Real-Time Task Reminders**: WebSocket-powered alerts with 15-minute advance notifications
+- **Gamification System**: Points, streaks, badges, and voucher redemptions to motivate consistent task completion
+- **Tablet-First Design**: Simplified UI with large buttons, emoji icons, and PIN-based authentication
+- ‍ **Remote Staff Monitoring**: Dashboard for care staff to monitor task completion without intrusive supervision
+- **Offline Support**: Task completion queuing with automatic sync when connectivity restored
+- **Smart Snooze**: 15-minute snooze with 1× limit to prevent task avoidance
+- **Multi-Resident Support**: Up to 2 residents per tablet with separate profiles
 
 ### System Overview
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                    SMART DISPLAY HUB ECOSYSTEM                   │
-├─────────────────────────────────────────────────────────────────┤
-│  Tablet UI (Resident) ←→ Backend Services ←→ Web Dashboard (Staff) │
-│  - Profile selection     - Account Service      - Task monitoring │
-│  - PIN authentication    - Task Service         - Alert management│
-│  - Task completion       - Gamification Service - Analytics       │
-│  - Progress tracking     - Video Service        - User management │
-└─────────────────────────────────────────────────────────────────┘
+
+SMART DISPLAY HUB ECOSYSTEM 
+
+Tablet UI (Resident) ←→ Backend Services ←→ Web Dashboard (Staff) 
+- Profile selection - Account Service - Task monitoring 
+- PIN authentication - Task Service - Alert management
+- Task completion - Gamification Service - Analytics 
+- Progress tracking - Video Service - User management 
+
 ```
 
 ---
@@ -79,10 +81,10 @@
 
 Our system provides **technology scaffolding** that:
 
-✅ **Replaces Memory Burden**: Automated reminders at scheduled times eliminate the need to remember
-✅ **Provides Structure**: Daily task schedules displayed in simple, visual format
-✅ **Respects Autonomy**: Exception-based alerts only notify staff when tasks are missed (>15 min overdue)
-✅ **Motivates Consistency**: Gamification with points, badges, and tangible rewards (NTUC vouchers)
+**Replaces Memory Burden**: Automated reminders at scheduled times eliminate the need to remember
+**Provides Structure**: Daily task schedules displayed in simple, visual format
+**Respects Autonomy**: Exception-based alerts only notify staff when tasks are missed (>15 min overdue)
+**Motivates Consistency**: Gamification with points, badges, and tangible rewards (NTUC vouchers)
 
 ### Desired Outcome
 
@@ -98,45 +100,45 @@ The system is designed as **6 independent microservices**, each with clear bound
 
 ```mermaid
 graph TB
-    subgraph Frontend Layer
-        A[React Frontend<br/>Port 3000]
-    end
+subgraph Frontend Layer
+A[React Frontend<br/>Port 3000]
+end
 
-    subgraph Backend Services
-        B[Account Service<br/>Port 3001]
-        C[Task Service<br/>Port 3002]
-        D[Gamification Service<br/>Port 3004]
-        E[Video Service<br/>Port 3005]
-    end
+subgraph Backend Services
+B[Account Service<br/>Port 3001]
+C[Task Service<br/>Port 3002]
+D[Gamification Service<br/>Port 3004]
+E[Video Service<br/>Port 3005]
+end
 
-    subgraph Data Layer
-        F[(MongoDB<br/>account DB)]
-        G[(MongoDB<br/>Task DB)]
-        H[(MongoDB<br/>gamification DB)]
-    end
+subgraph Data Layer
+F[(MongoDB<br/>account DB)]
+G[(MongoDB<br/>Task DB)]
+H[(MongoDB<br/>gamification DB)]
+end
 
-    A -->|REST API + JWT| B
-    A -->|REST + WebSocket| C
-    A -->|REST API| D
-    A -->|WebSocket Stream| E
+A -->|REST API + JWT| B
+A -->|REST + WebSocket| C
+A -->|REST API| D
+A -->|WebSocket Stream| E
 
-    B --> F
-    C --> G
-    D --> H
-    E --> G
+B --> F
+C --> G
+D --> H
+E --> G
 
-    B -.->|Cascade Delete| C
-    B -.->|Cascade Delete| D
-    C -.->|Fetch Username| B
+B -.->|Cascade Delete| C
+B -.->|Cascade Delete| D
+C -.->|Fetch Username| B
 
-    style A fill:#61DAFB
-    style B fill:#68A063
-    style C fill:#68A063
-    style D fill:#68A063
-    style E fill:#68A063
-    style F fill:#47A248
-    style G fill:#47A248
-    style H fill:#47A248
+style A fill:#61DAFB
+style B fill:#68A063
+style C fill:#68A063
+style D fill:#68A063
+style E fill:#68A063
+style F fill:#47A248
+style G fill:#47A248
+style H fill:#47A248
 ```
 
 ### Service Boundaries
@@ -148,7 +150,7 @@ graph TB
 | **Gamification Service** | Points system (1pt/task), daily streaks (90% grace), badge unlocking, voucher redemption, midnight cron job | `gamification` | Express.js 5, Mongoose 8, node-cron | 3004 |
 | **Video Service** | Kitchen monitoring via AI, dish detection, WebSocket video streaming, detection history | `Task` (shared) | Express.js 5, ws, sharp, mongodb native driver | 3005 |
 | **Frontend Service** | Resident tablet UI, staff web dashboard, PWA support, offline task completion queue | — | React 19, TypeScript, Vite 7, Tailwind CSS 4, shadcn/ui | 3000 |
-| **Alert Service** | ⚠️ Deprecated (merged into Task Service) | — | — | 3003 |
+| **Alert Service** | Deprecated (merged into Task Service) | — | — | 3003 |
 
 ### Database Per Service Pattern
 
@@ -157,16 +159,16 @@ graph TB
 ```javascript
 // Account Service - Dedicated connection
 const connectDB = async () => {
-  await mongoose.connect(process.env.MONGODB_URI, {
-    dbName: process.env.ACCOUNT_DB_NAME || 'account'
-  });
+await mongoose.connect(process.env.MONGODB_URI, {
+dbName: process.env.ACCOUNT_DB_NAME || 'account'
+});
 };
 
 // Task Service - Separate database
 const connectDB = async () => {
-  await mongoose.connect(process.env.MONGODB_URI, {
-    dbName: process.env.TASK_DB_NAME || 'Task'
-  });
+await mongoose.connect(process.env.MONGODB_URI, {
+dbName: process.env.TASK_DB_NAME || 'Task'
+});
 };
 ```
 
@@ -181,15 +183,15 @@ Services communicate via explicit HTTP calls, maintaining loose coupling:
 ```javascript
 // Task_service/services/scheduler.service.js:12-25
 async function fetchUsername(userId) {
-  try {
-    const response = await fetch(`http://localhost:3001/api/users/${userId}`);
-    if (!response.ok) return 'Unknown User';
-    const userData = await response.json();
-    return userData.username || 'Unknown User';
-  } catch (err) {
-    console.error('Failed to fetch username:', err.message);
-    return 'Unknown User';
-  }
+try {
+const response = await fetch(`http://localhost:3001/api/users/${userId}`);
+if (!response.ok) return 'Unknown User';
+const userData = await response.json();
+return userData.username || 'Unknown User';
+} catch (err) {
+console.error('Failed to fetch username:', err.message);
+return 'Unknown User';
+}
 }
 ```
 
@@ -199,20 +201,20 @@ async function fetchUsername(userId) {
 // Account_service/controllers/user.controller.js:299-318
 // Cascade delete to Task Service
 try {
-  await fetch(`http://localhost:3002/api/tasks/user/${userId}`, {
-    method: 'DELETE'
-  });
+await fetch(`http://localhost:3002/api/tasks/user/${userId}`, {
+method: 'DELETE'
+});
 } catch (err) {
-  console.warn('Failed to delete user tasks:', err.message); // Fail-safe pattern
+console.warn('Failed to delete user tasks:', err.message); // Fail-safe pattern
 }
 
 // Cascade delete to Gamification Service
 try {
-  await fetch(`http://localhost:3004/api/gamification/user/${userId}`, {
-    method: 'DELETE'
-  });
+await fetch(`http://localhost:3004/api/gamification/user/${userId}`, {
+method: 'DELETE'
+});
 } catch (err) {
-  console.warn('Failed to delete gamification data:', err.message);
+console.warn('Failed to delete gamification data:', err.message);
 }
 ```
 
@@ -227,29 +229,303 @@ Each service has its own `Dockerfile`, enabling:
 
 ```yaml
 services:
-  account-service:
-    build: ./Account_service
-    container_name: account-service
-    ports:
-      - "3001:3001"
-    environment:
-      - MONGODB_URI=${MONGODB_URI}
-      - JWT_SECRET=${JWT_SECRET}
-    networks:
-      - app-network
+account-service:
+build: ./Account_service
+container_name: account-service
+ports:
+- "3001:3001"
+environment:
+- MONGODB_URI=${MONGODB_URI}
+- JWT_SECRET=${JWT_SECRET}
+networks:
+- app-network
 
-  task-service:
-    build: ./Task_service
-    container_name: task-service
-    ports:
-      - "3002:3002"
-    depends_on:
-      - mongo
-    networks:
-      - app-network
+task-service:
+build: ./Task_service
+container_name: task-service
+ports:
+- "3002:3002"
+depends_on:
+- mongo
+networks:
+- app-network
 ```
 
 **Evidence**: `docker-compose.yml:1-119`, `Account_service/Dockerfile`, `Task_service/Dockerfile`
+
+---
+
+## Features
+
+Smart Display Hub provides a comprehensive set of features designed to help residents maintain independence while giving care staff the tools they need for effective remote monitoring.
+
+### For Residents
+
+#### Smart Task Reminders
+
+Never miss important daily activities again. The system automatically reminds residents when it's time to:
+
+- **Take medications** - Get alerts for morning, afternoon, and evening doses
+- **Maintain personal hygiene** - Reminders for brushing teeth, showering, and grooming
+- **Eat regular meals** - Notifications for breakfast, lunch, and dinner
+- **Complete household chores** - Prompts for cleaning, laundry, and tidying up
+- **Exercise and activities** - Encouragement for daily physical activity
+
+**How it works**: Reminders appear 15 minutes before a task is due, giving residents time to prepare. A gentle audio cue (three beeps) and visual notification ensure the alert is noticed.
+
+---
+
+#### Flexible Snooze Feature
+
+Sometimes you're in the middle of something important. The snooze feature lets you postpone a task for 15 minutes when needed.
+
+**Key details**:
+- One-time use per task (prevents endless postponing)
+- Automatically reminds you after 15 minutes
+- The "Snooze" button is disabled after first use to encourage timely completion
+
+**Example**: If you're on a phone call when it's time to take medication, simply tap "Snooze 15 min" and the system will remind you again when the call is likely finished.
+
+---
+
+#### Gamification & Rewards
+
+Stay motivated with a fun rewards system that recognizes your achievements:
+
+**Points System**
+- Earn 1 point for every completed task
+- Points accumulate over time and never expire
+- Redeem points for NTUC vouchers:
+- 50 points = $5 voucher
+- 100 points = $10 voucher
+- 200 points = $20 voucher
+
+**Daily Streaks**
+- Complete all your tasks for the day to maintain your streak
+- **Grace rule**: Missing one task is okay if you complete 90% or more
+- Watch your streak counter grow day by day!
+
+**Achievement Badges**
+- **First Week**: Complete all tasks for 7 days straight
+- **Perfect Month**: Maintain a 30-day streak
+- **Century Club**: Earn 100 total points
+
+---
+
+#### Simple, Tablet-Friendly Interface
+
+Designed specifically for ease of use:
+
+- **Large buttons** - Easy to tap, even with limited dexterity
+- **Emoji icons** - Visual representations of each task (pill for medication, toothbrush for brushing teeth)
+- **Clear task cards** - One task displayed at a time to avoid confusion
+- **Progress tracking** - See how many tasks you've completed today
+- **Encouraging messages** - Positive feedback when tasks are finished
+
+---
+
+#### Secure PIN Login
+
+Each resident has their own 4-digit PIN (like an ATM card) to access their personal task list on the shared tablet.
+
+**Privacy features**:
+- Only you can see your tasks with your PIN
+- Up to 2 residents can share one tablet
+- Your task completion history is private
+
+---
+
+#### Works Without Internet (Coming Soon)
+
+Even if the Wi-Fi drops, you can still:
+- View today's tasks
+- Mark tasks as complete
+- See your points and streak
+
+When the internet connection returns, everything syncs automatically.
+
+---
+
+### For Care Staff & Administrators
+
+#### Remote Monitoring Dashboard
+
+Monitor all residents from a single web dashboard without being intrusive:
+
+- **Unit overview** - See all HDB units at a glance
+- **Traffic light indicators**:
+- **Green**: All tasks completed
+- **Yellow**: Some tasks pending
+- **Red**: Tasks overdue (missed by 15+ minutes)
+- **Real-time updates** - Dashboard refreshes automatically as residents complete tasks
+- **Click-through details** - Tap any unit to see the detailed task timeline for the day
+
+---
+
+#### Exception-Based Alerts
+
+Only get notified when intervention is needed:
+
+- **Overdue alerts**: Staff see notifications when a task is missed by 15 minutes or more
+- **Snooze monitoring**: Track if a resident is using the snooze feature excessively (>50% of tasks)
+- **Streak breaks**: See when a resident's daily streak is at risk
+- **Real-time notifications**: Alerts appear instantly via WebSocket connection
+
+**Example**: If Mrs. Lee misses her 2:00 PM medication, staff receive an alert at 2:15 PM: *"Mrs. Lee missed their scheduled task: Take Medication. Scheduled for 2:00 PM."*
+
+---
+
+#### User & Unit Management
+
+Complete administrative control:
+
+**User Management**
+- Create resident accounts with custom 4-digit PINs
+- Create staff accounts with secure passwords
+- Assign residents to specific HDB units
+- Deactivate accounts without deleting data (soft delete)
+- View user activity history
+
+**Unit Management**
+- Register new HDB units (e.g., "12-345")
+- Assign up to 2 residents per unit
+- Automatic tablet registration when a unit is created
+- Track which residents are logged into each tablet
+
+**Tablet Management**
+- Register tablets with unique device secrets (secure authentication)
+- Monitor which residents are currently logged in
+- Remote logout capability for security
+- View tablet session history
+
+---
+
+#### Task Assignment & Scheduling
+
+Flexible task creation tailored to each resident's needs:
+
+**Task Templates**
+- Create tasks with names, descriptions, and emoji icons
+- Categorize tasks: Hygiene, Medication, Meals, Chores, Other
+- Set priority levels: Low, Medium, High
+
+**Scheduling Options**
+- **Daily tasks**: Every day at a specific time (e.g., "Brush teeth at 8:00 AM")
+- **Weekly tasks**: Specific days of the week (e.g., "Clean room on Monday, Wednesday, Friday at 10:00 AM")
+- **Custom schedules**: Define your own patterns
+
+**Timezone Support**
+- Tasks always appear at the correct local time
+- Automatically handles Singapore timezone (SGT)
+- Daylight saving time safe
+
+---
+
+#### Analytics & Insights (Coming Soon)
+
+Understand resident patterns with data-driven insights:
+
+- **Completion trends**: Line charts showing task completion rates over time
+- **Top missed tasks**: Identify which tasks are most frequently skipped
+- **Snooze abuse detection**: Heatmaps showing excessive snooze usage
+- **Resident comparisons**: Radar charts comparing performance across residents
+- **Export reports**: Download CSV files for record-keeping
+
+---
+
+#### Camera Verification (Future Enhancement)
+
+Optional AI-powered visual verification for select tasks:
+
+- **Dishwashing**: AI detects hands, running water, dish, and sponge
+- **Teeth brushing**: Recognizes toothbrush near face with brushing motion
+- **Medication**: Identifies pill bottle, glass of water, hand-to-mouth gesture
+
+**Privacy-first design**:
+- Camera only activates for specific tasks
+- No recording or storage of video (real-time processing only)
+- Residents can disable camera verification
+- AI runs locally on the device (no cloud upload)
+
+---
+
+### System-Wide Features
+
+#### Reliable Real-Time Communication
+
+The system uses WebSocket technology for instant notifications, with smart fallback mechanisms:
+
+- **Primary**: WebSocket connection for <100ms latency
+- **Fallback**: If WebSocket fails, automatically switches to polling every 30 seconds
+- **Reconnection**: Automatic reconnection with exponential backoff (1s, 2s, 4s, 8s, 16s)
+- **Duplicate prevention**: Smart tracking ensures alerts are only shown once
+
+---
+
+#### Enterprise-Grade Security
+
+Multiple layers of security protect resident data:
+
+- **Encrypted passwords**: Scrypt hashing (memory-hard, GPU-attack resistant)
+- **Secure PINs**: 4-digit PINs also use scrypt hashing
+- **JWT authentication**: Stateless tokens expire after 1 hour (residents) or 8 hours (staff)
+- **Refresh tokens**: Long-lived sessions (7 days) without compromising security
+- **Rate limiting**: 5 login attempts per 15 minutes (prevents brute-force attacks)
+- **Device authentication**: Tablets use 256-bit device secrets for hardware-level security
+- **Timing-safe comparison**: Prevents side-channel attacks on secrets
+
+---
+
+#### Multi-Device Access
+
+- **Tablets**: Optimized for resident use with large touch targets
+- **Web dashboard**: Accessible from any computer for staff (Chrome, Firefox, Edge, Safari)
+- **Responsive design**: Works on different screen sizes
+- **Offline capability** (coming soon): Continue working during internet outages
+
+---
+
+#### Accessibility Features
+
+Designed with cognitive and physical accessibility in mind:
+
+- **High contrast colors**: Easy-to-read text and buttons
+- **Large font sizes**: No squinting required
+- **Simple navigation**: Minimal clicks to complete tasks
+- **Audio cues**: Gentle beeps for task reminders (not jarring alarms)
+- **Visual feedback**: Checkmark animations when tasks are completed
+- **No overwhelming lists**: One task shown at a time
+- **Encouraging language**: Positive reinforcement messages
+
+---
+
+### Technical Features (For IT Administrators)
+
+#### Easy Deployment
+
+- **Docker Compose**: Start entire system with one command (`docker-compose up`)
+- **Environment-based configuration**: No code changes needed for different environments
+- **Health checks**: All services expose `/health` endpoints for monitoring
+- **Logging**: Structured logs for debugging and audit trails
+
+---
+
+#### Scalability Ready
+
+- **Horizontal scaling**: Add more containers during peak hours
+- **Stateless services**: No shared state between service instances
+- **Database optimization**: 12+ indexes on frequently queried fields
+- **Connection pooling**: Efficient database connection reuse
+
+---
+
+#### Developer-Friendly
+
+- **Hot reload**: Changes reflected instantly during development (nodemon, Vite HMR)
+- **RESTful APIs**: Standard HTTP methods (GET, POST, PUT, PATCH, DELETE)
+- **API documentation**: Complete endpoint documentation in README
+- **Seed scripts**: Populate database with sample data for testing
+- **TypeScript support**: Type-safe frontend development
 
 ---
 
@@ -268,9 +544,9 @@ Prevents orphaned socket connections by checking `readyState` before creating ne
 ```typescript
 // Frontend_service/src/hooks/useWebSocketAlerts.ts:74-77
 if (wsRef.current &&
-    (wsRef.current.readyState === WebSocket.OPEN ||
-     wsRef.current.readyState === WebSocket.CONNECTING)) {
-  return; // Early return prevents duplicate connections
+(wsRef.current.readyState === WebSocket.OPEN ||
+wsRef.current.readyState === WebSocket.CONNECTING)) {
+return; // Early return prevents duplicate connections
 }
 ```
 
@@ -281,18 +557,18 @@ Automatically reconnects with increasing delays to avoid overwhelming the server
 ```typescript
 // Frontend_service/src/hooks/useWebSocketAlerts.ts:155-170
 ws.onclose = () => {
-  setIsConnected(false);
+setIsConnected(false);
 
-  const maxAttempts = 5;
-  if (reconnectAttemptsRef.current < maxAttempts) {
-    // Exponential backoff: 1s → 2s → 4s → 8s → 16s (capped at 30s)
-    const delay = Math.min(1000 * Math.pow(2, reconnectAttemptsRef.current), 30000);
+const maxAttempts = 5;
+if (reconnectAttemptsRef.current < maxAttempts) {
+// Exponential backoff: 1s → 2s → 4s → 8s → 16s (capped at 30s)
+const delay = Math.min(1000 * Math.pow(2, reconnectAttemptsRef.current), 30000);
 
-    reconnectTimeoutRef.current = window.setTimeout(() => {
-      reconnectAttemptsRef.current += 1;
-      connect(); // Retry connection
-    }, delay);
-  }
+reconnectTimeoutRef.current = window.setTimeout(() => {
+reconnectAttemptsRef.current += 1;
+connect(); // Retry connection
+}, delay);
+}
 };
 ```
 
@@ -311,29 +587,29 @@ If WebSocket fails after 5 attempts, system automatically falls back to REST API
 ```typescript
 // Frontend_service/src/pages/resident/DashboardPage.tsx:168-213
 useEffect(() => {
-  if (wsConnected || !isAuthenticated) return; // Only poll when WS down
+if (wsConnected || !isAuthenticated) return; // Only poll when WS down
 
-  const pollAlerts = async () => {
-    const res = await fetch(
-      `http://localhost:3002/api/tasks/user/${userId}/alerts?status=pending`
-    );
-    if (!res.ok) return;
-    const alerts = await res.json();
+const pollAlerts = async () => {
+const res = await fetch(
+`http://localhost:3002/api/tasks/user/${userId}/alerts?status=pending`
+);
+if (!res.ok) return;
+const alerts = await res.json();
 
-    // Duplicate prevention using Set
-    const newAlert = alerts.find(
-      (a) => a.isVisible && !triggeredAlertsRef.current.has(a._id)
-    );
+// Duplicate prevention using Set
+const newAlert = alerts.find(
+(a) => a.isVisible && !triggeredAlertsRef.current.has(a._id)
+);
 
-    if (newAlert) {
-      triggeredAlertsRef.current.add(newAlert._id);
-      setAlarm(newAlert); // Show modal
-    }
-  };
+if (newAlert) {
+triggeredAlertsRef.current.add(newAlert._id);
+setAlarm(newAlert); // Show modal
+}
+};
 
-  pollAlerts(); // Immediate poll
-  const interval = setInterval(pollAlerts, 30000); // Every 30 seconds
-  return () => clearInterval(interval);
+pollAlerts(); // Immediate poll
+const interval = setInterval(pollAlerts, 30000); // Every 30 seconds
+return () => clearInterval(interval);
 }, [wsConnected]);
 ```
 
@@ -350,14 +626,14 @@ useEffect(() => {
 ```javascript
 // Task_service/index.js:28-38
 app.use((req, res, next) => {
-  if (mongoose.connection.readyState !== 1) { // 1 = connected
-    console.error('[MongoDB] Not connected. ReadyState:', mongoose.connection.readyState);
-    return res.status(503).json({
-      message: 'Database connection unavailable',
-      readyState: mongoose.connection.readyState
-    });
-  }
-  next();
+if (mongoose.connection.readyState !== 1) { // 1 = connected
+console.error('[MongoDB] Not connected. ReadyState:', mongoose.connection.readyState);
+return res.status(503).json({
+message: 'Database connection unavailable',
+readyState: mongoose.connection.readyState
+});
+}
+next();
 });
 ```
 
@@ -376,29 +652,29 @@ Prevents brute-force attacks on authentication endpoints:
 ```javascript
 // Account_service/middleware/rateLimiter.js:1-27
 const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,  // 15-minute sliding window
-  max: 5,                     // 5 login attempts
-  handler: (req, res) => {
-    res.status(429).json({
-      error: {
-        code: 'RATE_LIMITED',
-        message: 'Too many login attempts. Try again in 15 minutes.'
-      }
-    });
-  }
+windowMs: 15 * 60 * 1000, // 15-minute sliding window
+max: 5, // 5 login attempts
+handler: (req, res) => {
+res.status(429).json({
+error: {
+code: 'RATE_LIMITED',
+message: 'Too many login attempts. Try again in 15 minutes.'
+}
+});
+}
 });
 
 const pinLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5,
-  handler: (req, res) => {
-    res.status(429).json({
-      error: {
-        code: 'RATE_LIMITED',
-        message: 'Too many PIN attempts. Try again in 15 minutes.'
-      }
-    });
-  }
+windowMs: 15 * 60 * 1000,
+max: 5,
+handler: (req, res) => {
+res.status(429).json({
+error: {
+code: 'RATE_LIMITED',
+message: 'Too many PIN attempts. Try again in 15 minutes.'
+}
+});
+}
 });
 ```
 
@@ -413,23 +689,23 @@ Prevents timing attacks on device secret verification:
 ```javascript
 // Account_service/middleware/auth.middleware.js:32-58
 async function requireDeviceSecret(req, res, next) {
-  const deviceSecret = req.headers['x-device-secret'];
-  const tabletId = req.params.tabletId;
+const deviceSecret = req.headers['x-device-secret'];
+const tabletId = req.params.tabletId;
 
-  const session = await TabletSession.findOne({ tabletId });
-  if (!session) return res.status(404).json({ error: 'TABLET_NOT_FOUND' });
+const session = await TabletSession.findOne({ tabletId });
+if (!session) return res.status(404).json({ error: 'TABLET_NOT_FOUND' });
 
-  // Convert to buffers for timing-safe comparison
-  const expected = Buffer.from(session.deviceSecret, 'utf8');
-  const provided = Buffer.from(deviceSecret, 'utf8');
+// Convert to buffers for timing-safe comparison
+const expected = Buffer.from(session.deviceSecret, 'utf8');
+const provided = Buffer.from(deviceSecret, 'utf8');
 
-  // Prevent timing attacks - comparison takes constant time regardless of mismatch position
-  if (expected.length !== provided.length ||
-      !crypto.timingSafeEqual(expected, provided)) {
-    return res.status(401).json({ error: 'INVALID_DEVICE_SECRET' });
-  }
+// Prevent timing attacks - comparison takes constant time regardless of mismatch position
+if (expected.length !== provided.length ||
+!crypto.timingSafeEqual(expected, provided)) {
+return res.status(401).json({ error: 'INVALID_DEVICE_SECRET' });
+}
 
-  next();
+next();
 }
 ```
 
@@ -442,20 +718,20 @@ No server-side session storage = no session state loss on restart:
 ```javascript
 // Account_service/middleware/auth.middleware.js:5-20
 function requireAuth(req, res, next) {
-  const header = req.headers.authorization || '';
-  const [type, token] = header.split(' ');
+const header = req.headers.authorization || '';
+const [type, token] = header.split(' ');
 
-  if (type !== 'Bearer' || !token) {
-    return res.status(401).json({ error: { code: 'INVALID_TOKEN' } });
-  }
+if (type !== 'Bearer' || !token) {
+return res.status(401).json({ error: { code: 'INVALID_TOKEN' } });
+}
 
-  try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = payload; // { sub: userId, username, role, unitId }
-    next();
-  } catch (err) {
-    return res.status(401).json({ error: { code: 'INVALID_TOKEN' } });
-  }
+try {
+const payload = jwt.verify(token, process.env.JWT_SECRET);
+req.user = payload; // { sub: userId, username, role, unitId }
+next();
+} catch (err) {
+return res.status(401).json({ error: { code: 'INVALID_TOKEN' } });
+}
 }
 ```
 
@@ -474,34 +750,34 @@ function requireAuth(req, res, next) {
 ```javascript
 // Account_service/controllers/user.controller.js:299-318
 async function deleteUser(req, res) {
-  // ... user validation ...
+// ... user validation ...
 
-  // Cascade delete to Task Service
-  try {
-    const taskRes = await fetch(`http://localhost:3002/api/tasks/user/${userId}`, {
-      method: 'DELETE'
-    });
-    console.log('Task service cascade delete:', await taskRes.json());
-  } catch (err) {
-    console.warn('Failed to delete user tasks:', err.message);
-    // Continue anyway - fail-safe pattern
-  }
+// Cascade delete to Task Service
+try {
+const taskRes = await fetch(`http://localhost:3002/api/tasks/user/${userId}`, {
+method: 'DELETE'
+});
+console.log('Task service cascade delete:', await taskRes.json());
+} catch (err) {
+console.warn('Failed to delete user tasks:', err.message);
+// Continue anyway - fail-safe pattern
+}
 
-  // Cascade delete to Gamification Service
-  try {
-    const gamRes = await fetch(`http://localhost:3004/api/gamification/user/${userId}`, {
-      method: 'DELETE'
-    });
-    console.log('Gamification service cascade delete:', await gamRes.json());
-  } catch (err) {
-    console.warn('Failed to delete gamification data:', err.message);
-  }
+// Cascade delete to Gamification Service
+try {
+const gamRes = await fetch(`http://localhost:3004/api/gamification/user/${userId}`, {
+method: 'DELETE'
+});
+console.log('Gamification service cascade delete:', await gamRes.json());
+} catch (err) {
+console.warn('Failed to delete gamification data:', err.message);
+}
 
-  // Delete user from Account DB
-  await User.deleteOne({ _id: user._id });
-  await RefreshToken.deleteMany({ userId: user._id });
+// Delete user from Account DB
+await User.deleteOne({ _id: user._id });
+await RefreshToken.deleteMany({ userId: user._id });
 
-  res.json({ message: 'User deleted successfully' });
+res.json({ message: 'User deleted successfully' });
 }
 ```
 
@@ -510,30 +786,30 @@ async function deleteUser(req, res) {
 ```javascript
 // Task_service/controllers/task.controller.js:526-554
 async function deleteUserData(req, res) {
-  const { userId } = req.params;
+const { userId } = req.params;
 
-  // Delete all tasks where user is assignee, creator, or owner
-  const taskResult = await Task.deleteMany({
-    $or: [
-      { userId },
-      { assignedTo: userId },
-      { createdBy: userId }
-    ]
-  });
+// Delete all tasks where user is assignee, creator, or owner
+const taskResult = await Task.deleteMany({
+$or: [
+{ userId },
+{ assignedTo: userId },
+{ createdBy: userId }
+]
+});
 
-  // Delete schedules
-  const scheduleResult = await Schedule.deleteMany({ userId });
+// Delete schedules
+const scheduleResult = await Schedule.deleteMany({ userId });
 
-  // Delete alerts
-  const alertResult = await Alert.deleteMany({ userId });
+// Delete alerts
+const alertResult = await Alert.deleteMany({ userId });
 
-  res.json({
-    deleted: {
-      tasks: taskResult.deletedCount,
-      schedules: scheduleResult.deletedCount,
-      alerts: alertResult.deletedCount
-    }
-  });
+res.json({
+deleted: {
+tasks: taskResult.deletedCount,
+schedules: scheduleResult.deletedCount,
+alerts: alertResult.deletedCount
+}
+});
 }
 ```
 
@@ -575,21 +851,21 @@ if (item.lastTriggered && item.lastTriggered > fiveMinAgo) continue;
 ```javascript
 // Task_service/services/scheduler.service.js:72-109
 async checkDailyReset() {
-  const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
 
-  if (this.lastResetDate !== today) {
-    console.log(`[Scheduler] Day change detected: ${this.lastResetDate} → ${today}`);
+if (this.lastResetDate !== today) {
+console.log(`[Scheduler] Day change detected: ${this.lastResetDate} → ${today}`);
 
-    // Reset all non-pending tasks to pending
-    const result = await Schedule.updateMany(
-      { isActive: true, 'schedule.status': { $in: ['completed', 'missed', 'snoozed'] } },
-      { $set: { 'schedule.$[elem].status': 'pending' } },
-      { arrayFilters: [{ 'elem.status': { $in: ['completed', 'missed', 'snoozed'] } }] }
-    );
+// Reset all non-pending tasks to pending
+const result = await Schedule.updateMany(
+{ isActive: true, 'schedule.status': { $in: ['completed', 'missed', 'snoozed'] } },
+{ $set: { 'schedule.$[elem].status': 'pending' } },
+{ arrayFilters: [{ 'elem.status': { $in: ['completed', 'missed', 'snoozed'] } }] }
+);
 
-    console.log(`[Scheduler] Daily reset complete: ${result.modifiedCount} schedules updated`);
-    this.lastResetDate = today;
-  }
+console.log(`[Scheduler] Daily reset complete: ${result.modifiedCount} schedules updated`);
+this.lastResetDate = today;
+}
 }
 ```
 
@@ -616,23 +892,23 @@ const payload = jwt.verify(token, process.env.JWT_SECRET);
 ```yaml
 # docker-compose.yml
 environment:
-  - MONGODB_URI=${MONGODB_URI}         # Externalized connection string
-  - JWT_SECRET=${JWT_SECRET}           # Shared secret for token verification
-  - ACCOUNT_SERVICE_PORT=3001          # Port binding
+- MONGODB_URI=${MONGODB_URI} # Externalized connection string
+- JWT_SECRET=${JWT_SECRET} # Shared secret for token verification
+- ACCOUNT_SERVICE_PORT=3001 # Port binding
 ```
 
 **Load Balancer Ready**:
 ```
-┌───────────────┐
-│ Load Balancer │
-│  (NGINX/ALB)  │
-└───────┬───────┘
-        │
-   ┌────┴────┬────────┬────────┐
-   │         │        │        │
-┌──▼──┐  ┌──▼──┐  ┌──▼──┐  ┌──▼──┐
-│ TS1 │  │ TS2 │  │ TS3 │  │ TS4 │  Task Service Instances
-└─────┘  └─────┘  └─────┘  └─────┘
+
+Load Balancer 
+(NGINX/ALB) 
+
+
+
+
+
+TS1 TS2 TS3 TS4 Task Service Instances
+
 ```
 
 **Result**: Add more Task Service containers during peak hours (morning reminders, evening medication)
@@ -647,20 +923,20 @@ environment:
 
 ```javascript
 // Task_service/models/alert.model.js:110-117
-alertSchema.index({ userId: 1 });           // Filter alerts by user
-alertSchema.index({ taskId: 1 });           // Task lookup
-alertSchema.index({ scheduleId: 1 });       // Schedule correlation
-alertSchema.index({ status: 1 });           // Status filtering (pending, acknowledged)
-alertSchema.index({ scheduledTime: 1 });    // Time-based queries
-alertSchema.index({ nextRetryAt: 1 });      // Retry queue processing
-alertSchema.index({ snoozedUntil: 1 });     // Snooze expiry checks
-alertSchema.index({ isStaffNotified: 1 });  // Staff dashboard filtering
+alertSchema.index({ userId: 1 }); // Filter alerts by user
+alertSchema.index({ taskId: 1 }); // Task lookup
+alertSchema.index({ scheduleId: 1 }); // Schedule correlation
+alertSchema.index({ status: 1 }); // Status filtering (pending, acknowledged)
+alertSchema.index({ scheduledTime: 1 }); // Time-based queries
+alertSchema.index({ nextRetryAt: 1 }); // Retry queue processing
+alertSchema.index({ snoozedUntil: 1 }); // Snooze expiry checks
+alertSchema.index({ isStaffNotified: 1 }); // Staff dashboard filtering
 
 // Task_service/models/schedule.model.js:92-95
-scheduleSchema.index({ taskId: 1 });        // Task → Schedule lookup
-scheduleSchema.index({ userId: 1 });        // User's schedules
-scheduleSchema.index({ isActive: 1 });      // Active schedule filtering
-scheduleSchema.index({ nextTrigger: 1 });   // Scheduler tick queries
+scheduleSchema.index({ taskId: 1 }); // Task → Schedule lookup
+scheduleSchema.index({ userId: 1 }); // User's schedules
+scheduleSchema.index({ isActive: 1 }); // Active schedule filtering
+scheduleSchema.index({ nextTrigger: 1 }); // Scheduler tick queries
 ```
 
 **Query Optimization Example**:
@@ -680,8 +956,8 @@ alertSchema.index({ userId: 1, status: 1 }); // Composite index
 ```javascript
 // Account_service/controllers/user.controller.js:45
 const users = await User.find(filter)
-  .sort({ username: 1 })
-  .lean(); // 3x faster, 50% less memory
+.sort({ username: 1 })
+.lean(); // 3x faster, 50% less memory
 ```
 
 **Performance Comparison**:
@@ -699,25 +975,25 @@ Non-blocking alert delivery to multiple clients:
 ```javascript
 // Task_service/index.js:108-121
 const clients = {
-  staff: new Set(),                    // All staff connections
-  residents: new Map()                 // Map<userId, WebSocket>
+staff: new Set(), // All staff connections
+residents: new Map() // Map<userId, WebSocket>
 };
 
 app.locals.broadcastToStaff = (data) => {
-  let successCount = 0;
+let successCount = 0;
 
-  clients.staff.forEach(client => {
-    if (client.readyState === WebSocket.OPEN) {
-      try {
-        client.send(JSON.stringify(data));
-        successCount++;
-      } catch (error) {
-        console.error('[WebSocket] Error:', error.message);
-      }
-    }
-  });
+clients.staff.forEach(client => {
+if (client.readyState === WebSocket.OPEN) {
+try {
+client.send(JSON.stringify(data));
+successCount++;
+} catch (error) {
+console.error('[WebSocket] Error:', error.message);
+}
+}
+});
 
-  console.log(`[WebSocket] Broadcast to ${successCount}/${clients.staff.size} staff`);
+console.log(`[WebSocket] Broadcast to ${successCount}/${clients.staff.size} staff`);
 };
 ```
 
@@ -732,13 +1008,13 @@ app.locals.broadcastToStaff = (data) => {
 ```javascript
 // Task_service/services/scheduler.service.js:35-55
 class SchedulerService {
-  start() {
-    this.intervalId = setInterval(async () => {
-      await this.checkDailyReset();        // Midnight reset check (fast)
-      await this.checkAndCreateAlerts();   // Due task alerts (60s window)
-      await this.checkSnoozeExpiry();      // Snoozed alert reactivation
-    }, 60000); // 1 minute - optimal for reminder granularity
-  }
+start() {
+this.intervalId = setInterval(async () => {
+await this.checkDailyReset(); // Midnight reset check (fast)
+await this.checkAndCreateAlerts(); // Due task alerts (60s window)
+await this.checkSnoozeExpiry(); // Snoozed alert reactivation
+}, 60000); // 1 minute - optimal for reminder granularity
+}
 }
 ```
 
@@ -758,45 +1034,45 @@ class SchedulerService {
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: task-service
+name: task-service
 spec:
-  replicas: 3                          # Horizontal scaling
-  selector:
-    matchLabels:
-      app: task-service
-  template:
-    spec:
-      containers:
-      - name: task-service
-        image: smartdisplayhub/task-service:v1.0
-        ports:
-        - containerPort: 3002
-        resources:
-          requests:
-            memory: "256Mi"
-            cpu: "250m"
-          limits:
-            memory: "512Mi"
-            cpu: "500m"
+replicas: 3 # Horizontal scaling
+selector:
+matchLabels:
+app: task-service
+template:
+spec:
+containers:
+- name: task-service
+image: smartdisplayhub/task-service:v1.0
+ports:
+- containerPort: 3002
+resources:
+requests:
+memory: "256Mi"
+cpu: "250m"
+limits:
+memory: "512Mi"
+cpu: "500m"
 ---
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: task-service-hpa
+name: task-service-hpa
 spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: task-service
-  minReplicas: 2
-  maxReplicas: 10
-  metrics:
-  - type: Resource
-    resource:
-      name: cpu
-      target:
-        type: Utilization
-        averageUtilization: 70
+scaleTargetRef:
+apiVersion: apps/v1
+kind: Deployment
+name: task-service
+minReplicas: 2
+maxReplicas: 10
+metrics:
+- type: Resource
+resource:
+name: cpu
+target:
+type: Utilization
+averageUtilization: 70
 ```
 
 #### Phase 2: Distributed Caching (Redis)
@@ -808,14 +1084,14 @@ const client = redis.createClient({ url: process.env.REDIS_URL });
 
 // Cache user tasks for 5 minutes
 async function getUserTasks(userId) {
-  const cacheKey = `tasks:${userId}`;
-  const cached = await client.get(cacheKey);
+const cacheKey = `tasks:${userId}`;
+const cached = await client.get(cacheKey);
 
-  if (cached) return JSON.parse(cached); // Cache hit
+if (cached) return JSON.parse(cached); // Cache hit
 
-  const tasks = await Task.find({ userId }).lean(); // DB query
-  await client.setEx(cacheKey, 300, JSON.stringify(tasks)); // Cache for 5 min
-  return tasks;
+const tasks = await Task.find({ userId }).lean(); // DB query
+await client.setEx(cacheKey, 300, JSON.stringify(tasks)); // Cache for 5 min
+return tasks;
 }
 ```
 
@@ -824,7 +1100,7 @@ async function getUserTasks(userId) {
 ```javascript
 // Future: Shard by userId for horizontal database scaling
 db.createCollection("tasks", {
-  shardKey: { userId: 1 }
+shardKey: { userId: 1 }
 });
 ```
 
@@ -836,14 +1112,14 @@ This section demonstrates how each PRD requirement is implemented with concrete 
 
 | PRD Requirement | Implementation | Evidence (File:Lines) | Status |
 |-----------------|----------------|----------------------|--------|
-| **1. Task Scheduling & Reminders** | Scheduler runs every 60s, creates alerts 15 min before task time, 60s look-back window catches drifted ticks | `scheduler.service.js:35-55, 77-84` | ✅ Complete |
-| **2. Task Completion Mechanism** | AlarmModal with Complete/Snooze buttons, fast-path (acknowledge alert) + slow-path (mark schedule task complete), WebSocket real-time delivery | `AlarmModal.tsx`, `DashboardPage.tsx:168-213`, `task.controller.js:443-475` | ✅ Complete |
-| **3. Snooze Functionality** | 15-min fixed duration, 1× limit enforced at schema level (`snoozeCount: { max: 1 }`), snooze expiry check runs every 60s | `alert.model.js:64-66`, `scheduler.service.js:230-260` | ✅ Complete |
-| **4. Staff Verification Dashboard** | StaffAlertsPanel with real-time WebSocket alerts, overdue threshold = 15 minutes (`isStaffNotified: true`), hybrid WS + polling fallback | `StaffAlertsPanel.tsx`, `scheduler.service.js:155-230` | ✅ Complete |
-| **5. Offline Operation** | Service Worker + IndexedDB (planned), completion queue with automatic sync when connectivity restored | `DashboardPage.tsx` (polling fallback implemented) | 🚧 Partial |
-| **6. Gamification** | Daily cron job at midnight, 90% grace rule for streaks, points (1pt/task), badges (3 tiers), voucher redemption (VCH-XXXXXXXX codes) | `Gamification_service/src/index.js:77-133` | ✅ Complete |
-| **7. Task Instructions (Help Mode)** | Help modal with video playback, step-by-step images | Not yet implemented | ❌ Future |
-| **8. Daily Summary View** | Progress bar, completion rate, encouraging messages based on % complete | `DashboardPage.tsx` (partial) | 🚧 Partial |
+| **1. Task Scheduling & Reminders** | Scheduler runs every 60s, creates alerts 15 min before task time, 60s look-back window catches drifted ticks | `scheduler.service.js:35-55, 77-84` | Complete |
+| **2. Task Completion Mechanism** | AlarmModal with Complete/Snooze buttons, fast-path (acknowledge alert) + slow-path (mark schedule task complete), WebSocket real-time delivery | `AlarmModal.tsx`, `DashboardPage.tsx:168-213`, `task.controller.js:443-475` | Complete |
+| **3. Snooze Functionality** | 15-min fixed duration, 1× limit enforced at schema level (`snoozeCount: { max: 1 }`), snooze expiry check runs every 60s | `alert.model.js:64-66`, `scheduler.service.js:230-260` | Complete |
+| **4. Staff Verification Dashboard** | StaffAlertsPanel with real-time WebSocket alerts, overdue threshold = 15 minutes (`isStaffNotified: true`), hybrid WS + polling fallback | `StaffAlertsPanel.tsx`, `scheduler.service.js:155-230` | Complete |
+| **5. Offline Operation** | Service Worker + IndexedDB (planned), completion queue with automatic sync when connectivity restored | `DashboardPage.tsx` (polling fallback implemented) | Partial |
+| **6. Gamification** | Daily cron job at midnight, 90% grace rule for streaks, points (1pt/task), badges (3 tiers), voucher redemption (VCH-XXXXXXXX codes) | `Gamification_service/src/index.js:77-133` | Complete |
+| **7. Task Instructions (Help Mode)** | Help modal with video playback, step-by-step images | Not yet implemented | Future |
+| **8. Daily Summary View** | Progress bar, completion rate, encouraging messages based on % complete | `DashboardPage.tsx` (partial) | Partial |
 
 ### Detailed Implementation Evidence
 
@@ -859,49 +1135,49 @@ This section demonstrates how each PRD requirement is implemented with concrete 
 ```javascript
 // Task_service/services/scheduler.service.js:77-130
 async checkAndCreateAlerts() {
-  const now = new Date();
-  const schedules = await Schedule.find({ isActive: true });
+const now = new Date();
+const schedules = await Schedule.find({ isActive: true });
 
-  for (const doc of schedules) {
-    for (const item of doc.schedule) {
-      if (item.status === 'completed') continue; // Skip completed tasks
+for (const doc of schedules) {
+for (const item of doc.schedule) {
+if (item.status === 'completed') continue; // Skip completed tasks
 
-      const [itemH, itemM] = item.time.split(':').map(Number);
-      const itemEpoch = new Date(now);
-      itemEpoch.setUTCHours(itemH, itemM, 0, 0);
+const [itemH, itemM] = item.time.split(':').map(Number);
+const itemEpoch = new Date(now);
+itemEpoch.setUTCHours(itemH, itemM, 0, 0);
 
-      // Apply timezone offset
-      const offset = item.tzOffsetMinutes || 0;
-      itemEpoch.setUTCMinutes(itemEpoch.getUTCMinutes() + offset);
+// Apply timezone offset
+const offset = item.tzOffsetMinutes || 0;
+itemEpoch.setUTCMinutes(itemEpoch.getUTCMinutes() + offset);
 
-      // 60-second look-back window
-      const diffSeconds = (now - itemEpoch) / 1000;
-      if (diffSeconds < 0 || diffSeconds > 60) continue;
+// 60-second look-back window
+const diffSeconds = (now - itemEpoch) / 1000;
+if (diffSeconds < 0 || diffSeconds > 60) continue;
 
-      // 5-minute duplicate guard
-      const fiveMinAgo = new Date(now.getTime() - 5 * 60 * 1000);
-      if (item.lastTriggered && item.lastTriggered > fiveMinAgo) continue;
+// 5-minute duplicate guard
+const fiveMinAgo = new Date(now.getTime() - 5 * 60 * 1000);
+if (item.lastTriggered && item.lastTriggered > fiveMinAgo) continue;
 
-      // Create reminder alert
-      const newAlert = new Alert({
-        userId: doc.userId,
-        taskId: item.taskId,
-        scheduleId: doc._id,
-        type: 'reminder',
-        title: `Task Reminder: ${item.name}`,
-        message: `It's time to ${item.name.toLowerCase()}.`,
-        scheduledTime: itemEpoch,
-        taskIcon: taskDoc.icon || '📋',
-        isVisible: true,
-        canSnooze: true
-      });
+// Create reminder alert
+const newAlert = new Alert({
+userId: doc.userId,
+taskId: item.taskId,
+scheduleId: doc._id,
+type: 'reminder',
+title: `Task Reminder: ${item.name}`,
+message: `It's time to ${item.name.toLowerCase()}.`,
+scheduledTime: itemEpoch,
+taskIcon: taskDoc.icon || '',
+isVisible: true,
+canSnooze: true
+});
 
-      await newAlert.save();
+await newAlert.save();
 
-      // Emit WebSocket event
-      notificationService.emitResidentAlert(doc.userId, newAlert);
-    }
-  }
+// Emit WebSocket event
+notificationService.emitResidentAlert(doc.userId, newAlert);
+}
+}
 }
 ```
 
@@ -910,36 +1186,36 @@ async checkAndCreateAlerts() {
 ```typescript
 // Frontend_service/src/components/resident/AlarmModal.tsx:20-53
 function useAlarmSound(open: boolean) {
-  useEffect(() => {
-    if (!open) return;
+useEffect(() => {
+if (!open) return;
 
-    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+const audioContext = new (window.AudioContext || window.webkitAudioContext)();
 
-    const playBeep = (frequency: number, duration: number, startTime: number) => {
-      const oscillator = audioContext.createOscillator();
-      const gainNode = audioContext.createGain();
+const playBeep = (frequency: number, duration: number, startTime: number) => {
+const oscillator = audioContext.createOscillator();
+const gainNode = audioContext.createGain();
 
-      oscillator.connect(gainNode);
-      gainNode.connect(audioContext.destination);
+oscillator.connect(gainNode);
+gainNode.connect(audioContext.destination);
 
-      oscillator.frequency.value = frequency; // 880 Hz (A5 note)
-      oscillator.type = 'sine';
+oscillator.frequency.value = frequency; // 880 Hz (A5 note)
+oscillator.type = 'sine';
 
-      gainNode.gain.setValueAtTime(0.3, startTime);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
+gainNode.gain.setValueAtTime(0.3, startTime);
+gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
 
-      oscillator.start(startTime);
-      oscillator.stop(startTime + duration);
-    };
+oscillator.start(startTime);
+oscillator.stop(startTime + duration);
+};
 
-    // Play 3 beeps: 0.4s duration, 0.5s apart
-    const now = audioContext.currentTime;
-    playBeep(880, 0.4, now);
-    playBeep(880, 0.4, now + 0.5);
-    playBeep(880, 0.4, now + 1.0);
+// Play 3 beeps: 0.4s duration, 0.5s apart
+const now = audioContext.currentTime;
+playBeep(880, 0.4, now);
+playBeep(880, 0.4, now + 0.5);
+playBeep(880, 0.4, now + 1.0);
 
-    return () => audioContext.close();
-  }, [open]);
+return () => audioContext.close();
+}, [open]);
 }
 ```
 
@@ -958,20 +1234,20 @@ function useAlarmSound(open: boolean) {
 ```javascript
 // Task_service/models/alert.model.js:55-72
 const alertSchema = new mongoose.Schema({
-  snoozeCount: {
-    type: Number,
-    default: 0,
-    max: 1  // Enforced at schema level
-  },
-  snoozedUntil: {
-    type: Date,
-    default: null
-  }
+snoozeCount: {
+type: Number,
+default: 0,
+max: 1 // Enforced at schema level
+},
+snoozedUntil: {
+type: Date,
+default: null
+}
 });
 
 // Instance method to check if snooze is allowed
 alertSchema.methods.canSnooze = function() {
-  return this.snoozeCount < 1 && this.status !== 'completed';
+return this.snoozeCount < 1 && this.status !== 'completed';
 };
 ```
 
@@ -980,30 +1256,30 @@ alertSchema.methods.canSnooze = function() {
 ```javascript
 // Task_service/controllers/task.controller.js:367-409
 async function snoozeAlert(req, res) {
-  const { alertId } = req.params;
-  const alert = await Alert.findById(alertId);
+const { alertId } = req.params;
+const alert = await Alert.findById(alertId);
 
-  if (!alert) return res.status(404).json({ message: 'Alert not found' });
+if (!alert) return res.status(404).json({ message: 'Alert not found' });
 
-  // Check 1× limit
-  if (!alert.canSnooze()) {
-    return res.status(400).json({ message: 'Snooze limit reached (max 1 per task)' });
-  }
+// Check 1× limit
+if (!alert.canSnooze()) {
+return res.status(400).json({ message: 'Snooze limit reached (max 1 per task)' });
+}
 
-  // Set 15-minute snooze
-  alert.status = 'snoozed';
-  alert.snoozeCount += 1;
-  alert.snoozedUntil = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
-  alert.isVisible = false; // Hide from UI
-  await alert.save();
+// Set 15-minute snooze
+alert.status = 'snoozed';
+alert.snoozeCount += 1;
+alert.snoozedUntil = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
+alert.isVisible = false; // Hide from UI
+await alert.save();
 
-  // Update embedded schedule status
-  await Schedule.updateOne(
-    { _id: alert.scheduleId, 'schedule.taskId': alert.taskId },
-    { $set: { 'schedule.$.status': 'snoozed' } }
-  );
+// Update embedded schedule status
+await Schedule.updateOne(
+{ _id: alert.scheduleId, 'schedule.taskId': alert.taskId },
+{ $set: { 'schedule.$.status': 'snoozed' } }
+);
 
-  res.json({ message: 'Task snoozed for 15 minutes', alert });
+res.json({ message: 'Task snoozed for 15 minutes', alert });
 }
 ```
 
@@ -1012,21 +1288,21 @@ async function snoozeAlert(req, res) {
 ```javascript
 // Task_service/services/scheduler.service.js:230-260
 async checkSnoozeExpiry() {
-  const now = new Date();
-  const expiredAlerts = await Alert.find({
-    status: 'snoozed',
-    snoozedUntil: { $lte: now }
-  });
+const now = new Date();
+const expiredAlerts = await Alert.find({
+status: 'snoozed',
+snoozedUntil: { $lte: now }
+});
 
-  for (const alert of expiredAlerts) {
-    alert.status = 'pending';
-    alert.isVisible = true;  // Make visible again
-    alert.snoozedUntil = null;
-    await alert.save();
+for (const alert of expiredAlerts) {
+alert.status = 'pending';
+alert.isVisible = true; // Make visible again
+alert.snoozedUntil = null;
+await alert.save();
 
-    // Re-emit to resident
-    notificationService.emitResidentAlert(alert.userId, alert);
-  }
+// Re-emit to resident
+notificationService.emitResidentAlert(alert.userId, alert);
+}
 }
 ```
 
@@ -1035,11 +1311,11 @@ async checkSnoozeExpiry() {
 ```typescript
 // Frontend_service/src/components/resident/AlarmModal.tsx:120-135
 <Button
-  variant="outline"
-  onClick={handleSnooze}
-  disabled={!alarm.canSnooze} // Disable if snoozed before
+variant="outline"
+onClick={handleSnooze}
+disabled={!alarm.canSnooze} // Disable if snoozed before
 >
-  {alarm.snoozeCount > 0 ? 'Already Snoozed' : 'Snooze 15 min'}
+{alarm.snoozeCount > 0 ? 'Already Snoozed' : 'Snooze 15 min'}
 </Button>
 ```
 
@@ -1058,40 +1334,40 @@ async checkSnoozeExpiry() {
 ```javascript
 // Gamification_service/src/index.js:77-133
 cron.schedule('0 0 * * *', async () => { // Midnight daily
-  console.log('[Cron] Running daily streak evaluation...');
+console.log('[Cron] Running daily streak evaluation...');
 
-  const users = await UserGamification.find({});
+const users = await UserGamification.find({});
 
-  for (const user of users) {
-    const today = new Date().toISOString().split('T')[0];
+for (const user of users) {
+const today = new Date().toISOString().split('T')[0];
 
-    // Skip if already evaluated today
-    if (user.lastEvaluatedDate &&
-        user.lastEvaluatedDate.toISOString().split('T')[0] === today) {
-      continue;
-    }
+// Skip if already evaluated today
+if (user.lastEvaluatedDate &&
+user.lastEvaluatedDate.toISOString().split('T')[0] === today) {
+continue;
+}
 
-    // 90% grace rule
-    if (user.dailyCompletionRate >= 90) {
-      user.currentStreak += 1;
+// 90% grace rule
+if (user.dailyCompletionRate >= 90) {
+user.currentStreak += 1;
 
-      if (user.currentStreak > user.longestStreak) {
-        user.longestStreak = user.currentStreak;
-      }
+if (user.currentStreak > user.longestStreak) {
+user.longestStreak = user.currentStreak;
+}
 
-      console.log(`[Cron] User ${user.userId}: Streak maintained (${user.currentStreak} days)`);
-    } else {
-      console.log(`[Cron] User ${user.userId}: Streak broken (completion: ${user.dailyCompletionRate}%)`);
-      user.currentStreak = 0;
-    }
+console.log(`[Cron] User ${user.userId}: Streak maintained (${user.currentStreak} days)`);
+} else {
+console.log(`[Cron] User ${user.userId}: Streak broken (completion: ${user.dailyCompletionRate}%)`);
+user.currentStreak = 0;
+}
 
-    user.lastEvaluatedDate = new Date();
-    user.dailyCompletionRate = 0; // Reset for next day
-    await user.save();
+user.lastEvaluatedDate = new Date();
+user.dailyCompletionRate = 0; // Reset for next day
+await user.save();
 
-    // Check badge unlocks
-    await checkBadges(user.userId);
-  }
+// Check badge unlocks
+await checkBadges(user.userId);
+}
 });
 ```
 
@@ -1100,38 +1376,38 @@ cron.schedule('0 0 * * *', async () => { // Midnight daily
 ```javascript
 // Gamification_service/src/index.js:185-220
 async function checkBadges(userId) {
-  const userGam = await UserGamification.findOne({ userId });
-  if (!userGam) return;
+const userGam = await UserGamification.findOne({ userId });
+if (!userGam) return;
 
-  const badges = await Badge.find({});
+const badges = await Badge.find({});
 
-  for (const badge of badges) {
-    // Check if already awarded
-    const existing = await UserBadge.findOne({ userId, badgeId: badge._id });
-    if (existing) continue;
+for (const badge of badges) {
+// Check if already awarded
+const existing = await UserBadge.findOne({ userId, badgeId: badge._id });
+if (existing) continue;
 
-    // Check criteria
-    let awarded = false;
+// Check criteria
+let awarded = false;
 
-    if (badge.streakRequired && userGam.currentStreak >= badge.streakRequired) {
-      awarded = true;
-    }
+if (badge.streakRequired && userGam.currentStreak >= badge.streakRequired) {
+awarded = true;
+}
 
-    if (badge.pointsRequired && userGam.points >= badge.pointsRequired) {
-      awarded = true;
-    }
+if (badge.pointsRequired && userGam.points >= badge.pointsRequired) {
+awarded = true;
+}
 
-    if (awarded) {
-      const userBadge = new UserBadge({
-        userId,
-        badgeId: badge._id,
-        awardedAt: new Date()
-      });
-      await userBadge.save();
+if (awarded) {
+const userBadge = new UserBadge({
+userId,
+badgeId: badge._id,
+awardedAt: new Date()
+});
+await userBadge.save();
 
-      console.log(`[Badge] Awarded "${badge.name}" to user ${userId}`);
-    }
-  }
+console.log(`[Badge] Awarded "${badge.name}" to user ${userId}`);
+}
+}
 }
 ```
 
@@ -1140,35 +1416,35 @@ async function checkBadges(userId) {
 ```javascript
 // Gamification_service/src/index.js:260-295
 app.post('/api/gamification/redeem-voucher', async (req, res) => {
-  const { userId, points } = req.body;
+const { userId, points } = req.body;
 
-  const userGam = await UserGamification.findOne({ userId });
-  if (!userGam) return res.status(404).json({ message: 'User not found' });
+const userGam = await UserGamification.findOne({ userId });
+if (!userGam) return res.status(404).json({ message: 'User not found' });
 
-  if (userGam.points < points) {
-    return res.status(400).json({ message: 'Insufficient points' });
-  }
+if (userGam.points < points) {
+return res.status(400).json({ message: 'Insufficient points' });
+}
 
-  // Deduct points
-  userGam.points -= points;
-  await userGam.save();
+// Deduct points
+userGam.points -= points;
+await userGam.save();
 
-  // Generate unique voucher code
-  const voucherCode = `VCH-${Math.random().toString(36).substr(2, 8).toUpperCase()}`;
+// Generate unique voucher code
+const voucherCode = `VCH-${Math.random().toString(36).substr(2, 8).toUpperCase()}`;
 
-  const redemption = new VoucherRedemption({
-    userId,
-    pointsSpent: points,
-    voucherCode,
-    status: 'active'
-  });
-  await redemption.save();
+const redemption = new VoucherRedemption({
+userId,
+pointsSpent: points,
+voucherCode,
+status: 'active'
+});
+await redemption.save();
 
-  res.json({
-    message: 'Voucher redeemed successfully',
-    voucherCode,
-    remainingPoints: userGam.points
-  });
+res.json({
+message: 'Voucher redeemed successfully',
+voucherCode,
+remainingPoints: userGam.points
+});
 });
 ```
 
@@ -1205,65 +1481,65 @@ app.post('/api/gamification/redeem-voucher', async (req, res) => {
 #### Account Service
 ```json
 {
-  "dependencies": {
-    "express": "^5.0.0",
-    "mongoose": "^8.0.0",
-    "jsonwebtoken": "^9.0.0",
-    "express-rate-limit": "^7.0.0",
-    "dotenv": "^16.0.0",
-    "cors": "^2.8.5",
-    "node-fetch": "^3.3.0"
-  }
+"dependencies": {
+"express": "^5.0.0",
+"mongoose": "^8.0.0",
+"jsonwebtoken": "^9.0.0",
+"express-rate-limit": "^7.0.0",
+"dotenv": "^16.0.0",
+"cors": "^2.8.5",
+"node-fetch": "^3.3.0"
+}
 }
 ```
 
 #### Task Service
 ```json
 {
-  "dependencies": {
-    "express": "^5.0.0",
-    "mongoose": "^8.0.0",
-    "ws": "^8.14.0",
-    "node-fetch": "^3.3.0",
-    "dotenv": "^16.0.0",
-    "cors": "^2.8.5"
-  },
-  "devDependencies": {
-    "nodemon": "^3.0.0"
-  }
+"dependencies": {
+"express": "^5.0.0",
+"mongoose": "^8.0.0",
+"ws": "^8.14.0",
+"node-fetch": "^3.3.0",
+"dotenv": "^16.0.0",
+"cors": "^2.8.5"
+},
+"devDependencies": {
+"nodemon": "^3.0.0"
+}
 }
 ```
 
 #### Gamification Service
 ```json
 {
-  "dependencies": {
-    "express": "^5.0.0",
-    "mongoose": "^8.0.0",
-    "node-cron": "^3.0.0",
-    "cors": "^2.8.5",
-    "dotenv": "^16.0.0"
-  }
+"dependencies": {
+"express": "^5.0.0",
+"mongoose": "^8.0.0",
+"node-cron": "^3.0.0",
+"cors": "^2.8.5",
+"dotenv": "^16.0.0"
+}
 }
 ```
 
 #### Frontend Service
 ```json
 {
-  "dependencies": {
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "react-router-dom": "^7.0.0",
-    "@radix-ui/react-avatar": "^1.0.0",
-    "@radix-ui/react-dialog": "^1.0.0",
-    "tailwindcss": "^4.0.0",
-    "axios": "^1.6.0"
-  },
-  "devDependencies": {
-    "@vitejs/plugin-react": "^4.2.0",
-    "typescript": "^5.3.0",
-    "vite": "^7.0.0"
-  }
+"dependencies": {
+"react": "^19.0.0",
+"react-dom": "^19.0.0",
+"react-router-dom": "^7.0.0",
+"@radix-ui/react-avatar": "^1.0.0",
+"@radix-ui/react-dialog": "^1.0.0",
+"tailwindcss": "^4.0.0",
+"axios": "^1.6.0"
+},
+"devDependencies": {
+"@vitejs/plugin-react": "^4.2.0",
+"typescript": "^5.3.0",
+"vite": "^7.0.0"
+}
 }
 ```
 
@@ -1275,132 +1551,132 @@ app.post('/api/gamification/redeem-voucher', async (req, res) => {
 
 ```mermaid
 flowchart TB
-    subgraph Client["Client Layer"]
-        direction LR
-        Tablet["Tablet UI<br/>(Resident)<br/>Port 3000"]
-        WebUI["Web Dashboard<br/>(Staff)<br/>Port 3000"]
-    end
+subgraph Client["Client Layer"]
+direction LR
+Tablet["Tablet UI<br/>(Resident)<br/>Port 3000"]
+WebUI["Web Dashboard<br/>(Staff)<br/>Port 3000"]
+end
 
-    subgraph Gateway["API Gateway (Future)"]
-        NGINX["NGINX Load Balancer"]
-    end
+subgraph Gateway["API Gateway (Future)"]
+NGINX["NGINX Load Balancer"]
+end
 
-    subgraph Services["Microservices Layer"]
-        AS["Account Service<br/>Port 3001<br/>Auth, Users, Units"]
-        TS["Task Service<br/>Port 3002<br/>Tasks, Schedules, Alerts"]
-        GS["Gamification Service<br/>Port 3004<br/>Points, Badges, Vouchers"]
-        VS["Video Service<br/>Port 3005<br/>AI Kitchen Monitoring"]
-    end
+subgraph Services["Microservices Layer"]
+AS["Account Service<br/>Port 3001<br/>Auth, Users, Units"]
+TS["Task Service<br/>Port 3002<br/>Tasks, Schedules, Alerts"]
+GS["Gamification Service<br/>Port 3004<br/>Points, Badges, Vouchers"]
+VS["Video Service<br/>Port 3005<br/>AI Kitchen Monitoring"]
+end
 
-    subgraph Data["Data Layer"]
-        MongoDB["MongoDB 6.0<br/>Port 27017"]
-        AccountDB[("account DB")]
-        TaskDB[("Task DB")]
-        GamDB[("gamification DB")]
-    end
+subgraph Data["Data Layer"]
+MongoDB["MongoDB 6.0<br/>Port 27017"]
+AccountDB[("account DB")]
+TaskDB[("Task DB")]
+GamDB[("gamification DB")]
+end
 
-    Tablet -->|REST + WebSocket| TS
-    Tablet -->|REST + JWT| AS
-    Tablet -->|REST| GS
-    Tablet -->|WebSocket| VS
+Tablet -->|REST + WebSocket| TS
+Tablet -->|REST + JWT| AS
+Tablet -->|REST| GS
+Tablet -->|WebSocket| VS
 
-    WebUI -->|REST + JWT| AS
-    WebUI -->|REST + WebSocket| TS
-    WebUI -->|REST| GS
+WebUI -->|REST + JWT| AS
+WebUI -->|REST + WebSocket| TS
+WebUI -->|REST| GS
 
-    AS --> MongoDB
-    TS --> MongoDB
-    GS --> MongoDB
-    VS --> MongoDB
+AS --> MongoDB
+TS --> MongoDB
+GS --> MongoDB
+VS --> MongoDB
 
-    MongoDB --> AccountDB
-    MongoDB --> TaskDB
-    MongoDB --> GamDB
+MongoDB --> AccountDB
+MongoDB --> TaskDB
+MongoDB --> GamDB
 
-    AS -.->|Cascade Delete<br/>HTTP| TS
-    AS -.->|Cascade Delete<br/>HTTP| GS
-    TS -.->|Fetch Username<br/>HTTP| AS
+AS -.->|Cascade Delete<br/>HTTP| TS
+AS -.->|Cascade Delete<br/>HTTP| GS
+TS -.->|Fetch Username<br/>HTTP| AS
 
-    style Tablet fill:#61DAFB
-    style WebUI fill:#61DAFB
-    style AS fill:#68A063
-    style TS fill:#68A063
-    style GS fill:#68A063
-    style VS fill:#68A063
-    style MongoDB fill:#47A248
+style Tablet fill:#61DAFB
+style WebUI fill:#61DAFB
+style AS fill:#68A063
+style TS fill:#68A063
+style GS fill:#68A063
+style VS fill:#68A063
+style MongoDB fill:#47A248
 ```
 
 ### Authentication Flow
 
 ```mermaid
 sequenceDiagram
-    participant T as Tablet
-    participant A as Account Service
-    participant DB as MongoDB (account)
-    participant TS as Task Service
+participant T as Tablet
+participant A as Account Service
+participant DB as MongoDB (account)
+participant TS as Task Service
 
-    Note over T,TS: Resident PIN Authentication Flow
+Note over T,TS: Resident PIN Authentication Flow
 
-    T->>A: GET /api/tablets/:tabletId/sessions<br/>(X-Device-Secret header)
-    A->>DB: Find tablet session
-    A->>DB: Fetch logged-in users
-    A-->>T: [{ id, username, role }]
+T->>A: GET /api/tablets/:tabletId/sessions<br/>(X-Device-Secret header)
+A->>DB: Find tablet session
+A->>DB: Fetch logged-in users
+A-->>T: [{ id, username, role }]
 
-    T->>T: User selects profile<br/>enters 4-digit PIN
+T->>T: User selects profile<br/>enters 4-digit PIN
 
-    T->>A: POST /api/tablets/:tabletId/verify-pin<br/>{ userId, pin } + X-Device-Secret
-    A->>DB: Timing-safe device secret verification
-    A->>DB: Scrypt PIN hash verification
-    A->>DB: Check user in tablet session
-    A->>A: Generate JWT (1h expiry)<br/>{ sub: userId, role: 'resident' }
-    A->>A: Generate refresh token (7d)
-    A->>DB: Store refresh token
-    A-->>T: JWT + httpOnly refresh cookie
+T->>A: POST /api/tablets/:tabletId/verify-pin<br/>{ userId, pin } + X-Device-Secret
+A->>DB: Timing-safe device secret verification
+A->>DB: Scrypt PIN hash verification
+A->>DB: Check user in tablet session
+A->>A: Generate JWT (1h expiry)<br/>{ sub: userId, role: 'resident' }
+A->>A: Generate refresh token (7d)
+A->>DB: Store refresh token
+A-->>T: JWT + httpOnly refresh cookie
 
-    Note over T,TS: Task Service Requests
+Note over T,TS: Task Service Requests
 
-    T->>TS: GET /api/tasks/user/:userId/today<br/>(Authorization: Bearer <JWT>)
-    TS->>TS: Verify JWT signature
-    TS->>DB: Fetch user's tasks
-    TS-->>T: [tasks array]
+T->>TS: GET /api/tasks/user/:userId/today<br/>(Authorization: Bearer <JWT>)
+TS->>TS: Verify JWT signature
+TS->>DB: Fetch user's tasks
+TS-->>T: [tasks array]
 
-    Note over T,A: Token Refresh (after 1 hour)
+Note over T,A: Token Refresh (after 1 hour)
 
-    T->>A: POST /api/auth/refresh<br/>(refresh token cookie)
-    A->>DB: Validate refresh token
-    A->>A: Generate new JWT (1h)
-    A-->>T: New JWT
+T->>A: POST /api/auth/refresh<br/>(refresh token cookie)
+A->>DB: Validate refresh token
+A->>A: Generate new JWT (1h)
+A-->>T: New JWT
 ```
 
 ### WebSocket Resilience Flow
 
 ```mermaid
 stateDiagram-v2
-    [*] --> CheckingState: connect() called
+[*] --> CheckingState: connect() called
 
-    CheckingState --> AlreadyConnected: readyState === OPEN/CONNECTING
-    CheckingState --> CreatingWS: readyState === CLOSED
+CheckingState --> AlreadyConnected: readyState === OPEN/CONNECTING
+CheckingState --> CreatingWS: readyState === CLOSED
 
-    AlreadyConnected --> [*]: Return early
+AlreadyConnected --> [*]: Return early
 
-    CreatingWS --> SettingCallbacks: new WebSocket(url)
-    SettingCallbacks --> AwaitingConnection: Set onopen/onmessage/onclose
+CreatingWS --> SettingCallbacks: new WebSocket(url)
+SettingCallbacks --> AwaitingConnection: Set onopen/onmessage/onclose
 
-    AwaitingConnection --> Connected: Connection successful
-    AwaitingConnection --> Disconnected: Connection failed
+AwaitingConnection --> Connected: Connection successful
+AwaitingConnection --> Disconnected: Connection failed
 
-    Connected --> ResetAttempts: reconnectAttempts = 0
-    ResetAttempts --> [*]: Stable connection
+Connected --> ResetAttempts: reconnectAttempts = 0
+ResetAttempts --> [*]: Stable connection
 
-    Disconnected --> CheckAttempts: onclose triggered
-    CheckAttempts --> ExponentialBackoff: attempts < 5
-    CheckAttempts --> PollingFallback: attempts >= 5
+Disconnected --> CheckAttempts: onclose triggered
+CheckAttempts --> ExponentialBackoff: attempts < 5
+CheckAttempts --> PollingFallback: attempts >= 5
 
-    ExponentialBackoff --> Retry: Wait 2^attempts seconds<br/>(1s, 2s, 4s, 8s, 16s)
-    Retry --> CreatingWS: Reconnect attempt
+ExponentialBackoff --> Retry: Wait 2^attempts seconds<br/>(1s, 2s, 4s, 8s, 16s)
+Retry --> CreatingWS: Reconnect attempt
 
-    PollingFallback --> RestAPI: Poll /api/tasks/.../alerts<br/>every 30 seconds
-    RestAPI --> [*]: Manual reconnect required
+PollingFallback --> RestAPI: Poll /api/tasks/.../alerts<br/>every 30 seconds
+RestAPI --> [*]: Manual reconnect required
 ```
 
 ---
@@ -1413,7 +1689,7 @@ stateDiagram-v2
 
 | Method | Endpoint | Description | Auth | Rate Limit |
 |--------|----------|-------------|------|------------|
-| `POST` | `/api/auth/register` | ⚠️ TEMP: Create initial admin (remove in prod) | None | — |
+| `POST` | `/api/auth/register` | TEMP: Create initial admin (remove in prod) | None | — |
 | `POST` | `/api/auth/login` | Admin/staff login, returns JWT | None | 5/15min |
 | `GET` | `/api/auth/me` | Get current authenticated user | Bearer JWT | — |
 | `POST` | `/api/auth/logout` | Logout (clear refresh token) | Bearer JWT | — |
@@ -1423,23 +1699,23 @@ stateDiagram-v2
 
 ```bash
 curl -X POST http://localhost:3001/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{
-    "username": "admin",
-    "password": "securepassword"
-  }'
+-H "Content-Type: application/json" \
+-d '{
+"username": "admin",
+"password": "securepassword"
+}'
 ```
 
 **Response**:
 ```json
 {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "user": {
-    "id": "507f1f77bcf86cd799439011",
-    "username": "admin",
-    "role": "admin",
-    "unitId": null
-  }
+"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+"user": {
+"id": "507f1f77bcf86cd799439011",
+"username": "admin",
+"role": "admin",
+"unitId": null
+}
 }
 ```
 
@@ -1460,14 +1736,14 @@ curl -X POST http://localhost:3001/api/auth/login \
 
 ```bash
 curl -X POST http://localhost:3001/api/users \
-  -H "Authorization: Bearer <JWT>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "username": "resident1",
-    "role": "resident",
-    "unitId": "507f1f77bcf86cd799439011",
-    "pin": "1234"
-  }'
+-H "Authorization: Bearer <JWT>" \
+-H "Content-Type: application/json" \
+-d '{
+"username": "resident1",
+"role": "resident",
+"unitId": "507f1f77bcf86cd799439011",
+"pin": "1234"
+}'
 ```
 
 ---
@@ -1488,23 +1764,23 @@ curl -X POST http://localhost:3001/api/users \
 
 ```bash
 curl -X POST http://localhost:3001/api/tablets/12-345-tablet/verify-pin \
-  -H "X-Device-Secret: abc123...def456" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "userId": "507f1f77bcf86cd799439011",
-    "pin": "1234"
-  }'
+-H "X-Device-Secret: abc123...def456" \
+-H "Content-Type: application/json" \
+-d '{
+"userId": "507f1f77bcf86cd799439011",
+"pin": "1234"
+}'
 ```
 
 **Response**:
 ```json
 {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "user": {
-    "id": "507f1f77bcf86cd799439011",
-    "username": "resident1",
-    "role": "resident"
-  }
+"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+"user": {
+"id": "507f1f77bcf86cd799439011",
+"username": "resident1",
+"role": "resident"
+}
 }
 ```
 *Note: Refresh token set in httpOnly cookie*
@@ -1525,32 +1801,32 @@ curl -X POST http://localhost:3001/api/tablets/12-345-tablet/verify-pin \
 
 ```bash
 curl -X POST http://localhost:3001/api/units \
-  -H "Authorization: Bearer <JWT>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "unitNumber": "12-345",
-    "floor": 12,
-    "block": "345"
-  }'
+-H "Authorization: Bearer <JWT>" \
+-H "Content-Type: application/json" \
+-d '{
+"unitNumber": "12-345",
+"floor": 12,
+"block": "345"
+}'
 ```
 
 **Response**:
 ```json
 {
-  "unit": {
-    "_id": "507f1f77bcf86cd799439011",
-    "unitNumber": "12-345",
-    "floor": 12,
-    "block": "345",
-    "isActive": true
-  },
-  "tablet": {
-    "_id": "507f1f77bcf86cd799439012",
-    "tabletId": "12-345-tablet",
-    "unitId": "507f1f77bcf86cd799439011",
-    "deviceSecret": "abc123def456...",
-    "loggedInUsers": []
-  }
+"unit": {
+"_id": "507f1f77bcf86cd799439011",
+"unitNumber": "12-345",
+"floor": 12,
+"block": "345",
+"isActive": true
+},
+"tablet": {
+"_id": "507f1f77bcf86cd799439012",
+"tabletId": "12-345-tablet",
+"unitId": "507f1f77bcf86cd799439011",
+"deviceSecret": "abc123def456...",
+"loggedInUsers": []
+}
 }
 ```
 
@@ -1573,21 +1849,21 @@ curl -X POST http://localhost:3001/api/units \
 
 ```bash
 curl -X POST http://localhost:3002/api/tasks \
-  -H "Authorization: Bearer <JWT>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "Take Medication",
-    "description": "Blood pressure medication",
-    "category": "medication",
-    "icon": "💊",
-    "userId": "507f1f77bcf86cd799439011",
-    "schedule": {
-      "type": "daily",
-      "time": "08:00",
-      "days": [1,2,3,4,5,6,7],
-      "startDate": "2026-02-08T00:00:00Z"
-    }
-  }'
+-H "Authorization: Bearer <JWT>" \
+-H "Content-Type: application/json" \
+-d '{
+"name": "Take Medication",
+"description": "Blood pressure medication",
+"category": "medication",
+"icon": "",
+"userId": "507f1f77bcf86cd799439011",
+"schedule": {
+"type": "daily",
+"time": "08:00",
+"days": [1,2,3,4,5,6,7],
+"startDate": "2026-02-08T00:00:00Z"
+}
+}'
 ```
 
 ---
@@ -1608,20 +1884,20 @@ curl -X POST http://localhost:3002/api/tasks \
 
 ```bash
 curl -X POST http://localhost:3002/api/tasks/alerts/507f1f77bcf86cd799439011/snooze \
-  -H "Authorization: Bearer <JWT>"
+-H "Authorization: Bearer <JWT>"
 ```
 
 **Response**:
 ```json
 {
-  "message": "Task snoozed for 15 minutes",
-  "alert": {
-    "_id": "507f1f77bcf86cd799439011",
-    "status": "snoozed",
-    "snoozeCount": 1,
-    "snoozedUntil": "2026-02-08T14:15:00Z",
-    "isVisible": false
-  }
+"message": "Task snoozed for 15 minutes",
+"alert": {
+"_id": "507f1f77bcf86cd799439011",
+"status": "snoozed",
+"snoozeCount": 1,
+"snoozedUntil": "2026-02-08T14:15:00Z",
+"isVisible": false
+}
 }
 ```
 
@@ -1638,50 +1914,50 @@ curl -X POST http://localhost:3002/api/tasks/alerts/507f1f77bcf86cd799439011/sno
 1. **CONNECTED** (confirmation on connect)
 ```json
 {
-  "type": "CONNECTED",
-  "message": "Connected as staff"
+"type": "CONNECTED",
+"message": "Connected as staff"
 }
 ```
 
 2. **ALERT_CREATED** (broadcast to staff when task 15+ min overdue)
 ```json
 {
-  "type": "ALERT_CREATED",
-  "alert": {
-    "_id": "507f1f77bcf86cd799439011",
-    "userId": "user_abc123",
-    "username": "resident1",
-    "taskName": "Take Medication",
-    "staffMessage": "resident1 missed their scheduled task: Take Medication...",
-    "scheduledTime": "2026-02-08T14:00:00Z",
-    "createdAt": "2026-02-08T14:15:00Z"
-  }
+"type": "ALERT_CREATED",
+"alert": {
+"_id": "507f1f77bcf86cd799439011",
+"userId": "user_abc123",
+"username": "resident1",
+"taskName": "Take Medication",
+"staffMessage": "resident1 missed their scheduled task: Take Medication...",
+"scheduledTime": "2026-02-08T14:00:00Z",
+"createdAt": "2026-02-08T14:15:00Z"
+}
 }
 ```
 
 3. **ALERT_VISIBLE** (sent to resident when task due or snooze expires)
 ```json
 {
-  "type": "ALERT_VISIBLE",
-  "alert": {
-    "_id": "507f1f77bcf86cd799439011",
-    "title": "Task Reminder: Take Medication",
-    "message": "It's time to take medication. Blood pressure medication",
-    "canSnooze": true,
-    "snoozedUntil": null,
-    "taskName": "Take Medication",
-    "taskIcon": "💊",
-    "scheduledTime": "14:00"
-  }
+"type": "ALERT_VISIBLE",
+"alert": {
+"_id": "507f1f77bcf86cd799439011",
+"title": "Task Reminder: Take Medication",
+"message": "It's time to take medication. Blood pressure medication",
+"canSnooze": true,
+"snoozedUntil": null,
+"taskName": "Take Medication",
+"taskIcon": "",
+"scheduledTime": "14:00"
+}
 }
 ```
 
 4. **ALERT_UPDATED** (broadcast to staff when alert acknowledged/dismissed)
 ```json
 {
-  "type": "ALERT_UPDATED",
-  "alertId": "507f1f77bcf86cd799439011",
-  "status": "acknowledged"
+"type": "ALERT_UPDATED",
+"alertId": "507f1f77bcf86cd799439011",
+"status": "acknowledged"
 }
 ```
 
@@ -1702,25 +1978,25 @@ curl -X POST http://localhost:3002/api/tasks/alerts/507f1f77bcf86cd799439011/sno
 
 ```bash
 curl http://localhost:3004/api/gamification/user/507f1f77bcf86cd799439011 \
-  -H "Authorization: Bearer <JWT>"
+-H "Authorization: Bearer <JWT>"
 ```
 
 **Response**:
 ```json
 {
-  "userId": "507f1f77bcf86cd799439011",
-  "points": 127,
-  "currentStreak": 14,
-  "longestStreak": 21,
-  "dailyCompletionRate": 95,
-  "badges": [
-    {
-      "code": "FIRST_WEEK",
-      "name": "First Week",
-      "description": "Complete tasks for 7 days straight",
-      "awardedAt": "2026-02-01T00:00:00Z"
-    }
-  ]
+"userId": "507f1f77bcf86cd799439011",
+"points": 127,
+"currentStreak": 14,
+"longestStreak": 21,
+"dailyCompletionRate": 95,
+"badges": [
+{
+"code": "FIRST_WEEK",
+"name": "First Week",
+"description": "Complete tasks for 7 days straight",
+"awardedAt": "2026-02-01T00:00:00Z"
+}
+]
 }
 ```
 
@@ -1746,17 +2022,17 @@ curl http://localhost:3004/api/gamification/user/507f1f77bcf86cd799439011 \
 
 ```javascript
 {
-  username: String,           // unique, required
-  email: String,              // optional, unique when set
-  role: 'admin' | 'resident', // required
-  unitId: ObjectId,           // ref: Unit (required for residents)
-  passwordHash: String,       // scrypt hash (admin/staff only)
-  passwordSalt: String,       // 32-byte hex
-  pinHash: String,            // scrypt hash (resident only)
-  pinSalt: String,            // 32-byte hex
-  isActive: Boolean,          // default: true (soft delete flag)
-  createdAt: Date,
-  updatedAt: Date
+username: String, // unique, required
+email: String, // optional, unique when set
+role: 'admin' | 'resident', // required
+unitId: ObjectId, // ref: Unit (required for residents)
+passwordHash: String, // scrypt hash (admin/staff only)
+passwordSalt: String, // 32-byte hex
+pinHash: String, // scrypt hash (resident only)
+pinSalt: String, // 32-byte hex
+isActive: Boolean, // default: true (soft delete flag)
+createdAt: Date,
+updatedAt: Date
 }
 ```
 
@@ -1768,12 +2044,12 @@ curl http://localhost:3004/api/gamification/user/507f1f77bcf86cd799439011 \
 
 ```javascript
 {
-  unitNumber: String,         // unique, required (e.g., "12-345")
-  floor: Number,              // optional
-  block: String,              // optional
-  isActive: Boolean,          // default: true
-  createdAt: Date,
-  updatedAt: Date
+unitNumber: String, // unique, required (e.g., "12-345")
+floor: Number, // optional
+block: String, // optional
+isActive: Boolean, // default: true
+createdAt: Date,
+updatedAt: Date
 }
 ```
 
@@ -1785,12 +2061,12 @@ curl http://localhost:3004/api/gamification/user/507f1f77bcf86cd799439011 \
 
 ```javascript
 {
-  tabletId: String,           // unique, required (e.g., "12-345-tablet")
-  unitId: ObjectId,           // ref: Unit, required
-  deviceSecret: String,       // 256-bit hex (64 chars), for tablet auth
-  loggedInUsers: [ObjectId],  // ref: User, max 2 residents
-  createdAt: Date,
-  updatedAt: Date
+tabletId: String, // unique, required (e.g., "12-345-tablet")
+unitId: ObjectId, // ref: Unit, required
+deviceSecret: String, // 256-bit hex (64 chars), for tablet auth
+loggedInUsers: [ObjectId], // ref: User, max 2 residents
+createdAt: Date,
+updatedAt: Date
 }
 ```
 
@@ -1802,12 +2078,12 @@ curl http://localhost:3004/api/gamification/user/507f1f77bcf86cd799439011 \
 
 ```javascript
 {
-  userId: ObjectId,           // ref: User
-  tabletId: String,           // which tablet issued it (null for web)
-  token: String,              // unique, 256-bit hex
-  expiresAt: Date,            // 7 days from creation
-  createdAt: Date,
-  updatedAt: Date
+userId: ObjectId, // ref: User
+tabletId: String, // which tablet issued it (null for web)
+token: String, // unique, 256-bit hex
+expiresAt: Date, // 7 days from creation
+createdAt: Date,
+updatedAt: Date
 }
 ```
 
@@ -1821,19 +2097,19 @@ curl http://localhost:3004/api/gamification/user/507f1f77bcf86cd799439011 \
 
 ```javascript
 {
-  name: String,               // required (e.g., "Take Medication")
-  userId: String,             // required, indexed (ref: User in Account service)
-  description: String,        // required (e.g., "Blood pressure medication")
-  category: 'hygiene' | 'medication' | 'meals' | 'chores' | 'other',
-  scheduledTime: String,      // HH:MM format (deprecated, use Schedule)
-  status: 'pending' | 'in_progress' | 'completed' | 'snoozed' | 'missed',
-  time_taken: Number,         // seconds
-  priority: 'low' | 'medium' | 'high',
-  icon: String,               // emoji (e.g., "💊", "🪥", "🍽️")
-  assignedTo: ObjectId,       // ref: User
-  createdBy: ObjectId,        // ref: User
-  createdAt: Date,
-  updatedAt: Date
+name: String, // required (e.g., "Take Medication")
+userId: String, // required, indexed (ref: User in Account service)
+description: String, // required (e.g., "Blood pressure medication")
+category: 'hygiene' | 'medication' | 'meals' | 'chores' | 'other',
+scheduledTime: String, // HH:MM format (deprecated, use Schedule)
+status: 'pending' | 'in_progress' | 'completed' | 'snoozed' | 'missed',
+time_taken: Number, // seconds
+priority: 'low' | 'medium' | 'high',
+icon: String, // emoji (e.g., "", "", "")
+assignedTo: ObjectId, // ref: User
+createdBy: ObjectId, // ref: User
+createdAt: Date,
+updatedAt: Date
 }
 ```
 
@@ -1845,27 +2121,27 @@ curl http://localhost:3004/api/gamification/user/507f1f77bcf86cd799439011 \
 
 ```javascript
 {
-  taskId: ObjectId,           // ref: Task, required
-  userId: String,             // user assignment, indexed
-  type: 'daily' | 'weekly' | 'custom',
-  time: String,               // HH:MM format
-  days: [Number],             // 1=Monday, 7=Sunday (empty = everyday)
-  startDate: Date,            // when schedule begins
-  endDate: Date,              // optional, when schedule ends
-  isActive: Boolean,          // default: true
-  lastTriggered: Date,        // last time alert was created
-  nextTrigger: Date,          // calculated next trigger time
-  schedule: [                 // embedded subdocuments
-    {
-      taskId: ObjectId,
-      name: String,
-      status: 'pending' | 'completed' | 'missed' | 'snoozed',
-      time: String,
-      tzOffsetMinutes: Number  // browser timezone offset (e.g., -480 for SGT)
-    }
-  ],
-  createdAt: Date,
-  updatedAt: Date
+taskId: ObjectId, // ref: Task, required
+userId: String, // user assignment, indexed
+type: 'daily' | 'weekly' | 'custom',
+time: String, // HH:MM format
+days: [Number], // 1=Monday, 7=Sunday (empty = everyday)
+startDate: Date, // when schedule begins
+endDate: Date, // optional, when schedule ends
+isActive: Boolean, // default: true
+lastTriggered: Date, // last time alert was created
+nextTrigger: Date, // calculated next trigger time
+schedule: [ // embedded subdocuments
+{
+taskId: ObjectId,
+name: String,
+status: 'pending' | 'completed' | 'missed' | 'snoozed',
+time: String,
+tzOffsetMinutes: Number // browser timezone offset (e.g., -480 for SGT)
+}
+],
+createdAt: Date,
+updatedAt: Date
 }
 ```
 
@@ -1877,28 +2153,28 @@ curl http://localhost:3004/api/gamification/user/507f1f77bcf86cd799439011 \
 
 ```javascript
 {
-  userId: String,             // ref: User (Account service), required
-  username: String,           // cached username for staff messages
-  taskId: ObjectId,           // ref: Task, required
-  scheduleId: ObjectId,       // ref: Schedule, required
-  type: 'reminder' | 'overdue' | 'missed' | 'snoozed',
-  title: String,              // e.g., "Task Reminder: Take Medication"
-  message: String,            // resident-facing message
-  staffMessage: String,       // staff-facing message (e.g., "resident1 missed...")
-  scheduledTime: Date,        // when task was originally due
-  taskIcon: String,           // emoji, default: '📋'
-  status: 'pending' | 'sent' | 'acknowledged' | 'dismissed' | 'snoozed',
-  acknowledgedAt: Date,
-  dismissedAt: Date,
-  retryCount: Number,         // default: 0
-  maxRetries: Number,         // default: 3
-  nextRetryAt: Date,          // exponential backoff
-  snoozeCount: Number,        // default: 0, max: 1
-  snoozedUntil: Date,         // null until snoozed
-  isStaffNotified: Boolean,   // true for overdue alerts (15+ min)
-  isVisible: Boolean,         // controls UI modal display
-  createdAt: Date,
-  updatedAt: Date
+userId: String, // ref: User (Account service), required
+username: String, // cached username for staff messages
+taskId: ObjectId, // ref: Task, required
+scheduleId: ObjectId, // ref: Schedule, required
+type: 'reminder' | 'overdue' | 'missed' | 'snoozed',
+title: String, // e.g., "Task Reminder: Take Medication"
+message: String, // resident-facing message
+staffMessage: String, // staff-facing message (e.g., "resident1 missed...")
+scheduledTime: Date, // when task was originally due
+taskIcon: String, // emoji, default: ''
+status: 'pending' | 'sent' | 'acknowledged' | 'dismissed' | 'snoozed',
+acknowledgedAt: Date,
+dismissedAt: Date,
+retryCount: Number, // default: 0
+maxRetries: Number, // default: 3
+nextRetryAt: Date, // exponential backoff
+snoozeCount: Number, // default: 0, max: 1
+snoozedUntil: Date, // null until snoozed
+isStaffNotified: Boolean, // true for overdue alerts (15+ min)
+isVisible: Boolean, // controls UI modal display
+createdAt: Date,
+updatedAt: Date
 }
 ```
 
@@ -1907,7 +2183,7 @@ curl http://localhost:3004/api/gamification/user/507f1f77bcf86cd799439011 \
 **Instance Methods**:
 ```javascript
 alertSchema.methods.canSnooze = function() {
-  return this.snoozeCount < 1 && this.status !== 'completed';
+return this.snoozeCount < 1 && this.status !== 'completed';
 };
 ```
 
@@ -1919,14 +2195,14 @@ alertSchema.methods.canSnooze = function() {
 
 ```javascript
 {
-  userId: String,             // ref: User (Account service), unique, required
-  points: Number,             // default: 0, total points earned
-  currentStreak: Number,      // default: 0, current daily streak
-  longestStreak: Number,      // default: 0, longest streak achieved
-  dailyCompletionRate: Number,// 0-100, used by cron job
-  lastEvaluatedDate: Date,    // last time streak was evaluated
-  createdAt: Date,
-  updatedAt: Date
+userId: String, // ref: User (Account service), unique, required
+points: Number, // default: 0, total points earned
+currentStreak: Number, // default: 0, current daily streak
+longestStreak: Number, // default: 0, longest streak achieved
+dailyCompletionRate: Number,// 0-100, used by cron job
+lastEvaluatedDate: Date, // last time streak was evaluated
+createdAt: Date,
+updatedAt: Date
 }
 ```
 
@@ -1938,13 +2214,13 @@ alertSchema.methods.canSnooze = function() {
 
 ```javascript
 {
-  code: String,               // unique (e.g., 'FIRST_WEEK', 'PERFECT_MONTH')
-  name: String,               // display name (e.g., "First Week")
-  description: String,        // description
-  streakRequired: Number,     // optional, streak threshold (e.g., 7)
-  pointsRequired: Number,     // optional, points threshold (e.g., 100)
-  createdAt: Date,
-  updatedAt: Date
+code: String, // unique (e.g., 'FIRST_WEEK', 'PERFECT_MONTH')
+name: String, // display name (e.g., "First Week")
+description: String, // description
+streakRequired: Number, // optional, streak threshold (e.g., 7)
+pointsRequired: Number, // optional, points threshold (e.g., 100)
+createdAt: Date,
+updatedAt: Date
 }
 ```
 
@@ -1953,9 +2229,9 @@ alertSchema.methods.canSnooze = function() {
 **Seed Data**:
 ```javascript
 [
-  { code: 'FIRST_WEEK', name: 'First Week', streakRequired: 7 },
-  { code: 'PERFECT_MONTH', name: 'Perfect Month', streakRequired: 30 },
-  { code: 'CENTURY_CLUB', name: 'Century Club', pointsRequired: 100 }
+{ code: 'FIRST_WEEK', name: 'First Week', streakRequired: 7 },
+{ code: 'PERFECT_MONTH', name: 'Perfect Month', streakRequired: 30 },
+{ code: 'CENTURY_CLUB', name: 'Century Club', pointsRequired: 100 }
 ]
 ```
 
@@ -1965,11 +2241,11 @@ alertSchema.methods.canSnooze = function() {
 
 ```javascript
 {
-  userId: String,             // ref: User, required
-  badgeId: ObjectId,          // ref: Badge, required
-  awardedAt: Date,            // auto-set to Date.now()
-  createdAt: Date,
-  updatedAt: Date
+userId: String, // ref: User, required
+badgeId: ObjectId, // ref: Badge, required
+awardedAt: Date, // auto-set to Date.now()
+createdAt: Date,
+updatedAt: Date
 }
 ```
 
@@ -1981,12 +2257,12 @@ alertSchema.methods.canSnooze = function() {
 
 ```javascript
 {
-  userId: String,             // ref: User, required
-  pointsSpent: Number,        // required (50, 100, or 200)
-  voucherCode: String,        // unique (VCH-XXXXXXXX format)
-  status: String,             // default: 'active' (can be 'redeemed', 'expired')
-  createdAt: Date,
-  updatedAt: Date
+userId: String, // ref: User, required
+pointsSpent: Number, // required (50, 100, or 200)
+voucherCode: String, // unique (VCH-XXXXXXXX format)
+status: String, // default: 'active' (can be 'redeemed', 'expired')
+createdAt: Date,
+updatedAt: Date
 }
 ```
 
@@ -2010,32 +2286,32 @@ alertSchema.methods.canSnooze = function() {
 ```javascript
 // Account_service/utils/password.utils.js:10-28
 function hashPasswordSync(password, salt) {
-  const N = 16384;  // CPU/memory cost (2^14)
-  const r = 8;      // Block size
-  const p = 1;      // Parallelization factor
-  const keylen = 64; // Output length in bytes
+const N = 16384; // CPU/memory cost (2^14)
+const r = 8; // Block size
+const p = 1; // Parallelization factor
+const keylen = 64; // Output length in bytes
 
-  return crypto.scryptSync(password, salt, keylen, { N, r, p }).toString('hex');
+return crypto.scryptSync(password, salt, keylen, { N, r, p }).toString('hex');
 }
 
 function verifyPasswordSync(password, hash, salt) {
-  const computedHash = hashPasswordSync(password, salt);
-  return computedHash === hash;
+const computedHash = hashPasswordSync(password, salt);
+return computedHash === hash;
 }
 
 function makeSalt() {
-  return crypto.randomBytes(32).toString('hex'); // 256-bit salt
+return crypto.randomBytes(32).toString('hex'); // 256-bit salt
 }
 ```
 
 **Storage Example** (User model):
 ```javascript
 {
-  username: "admin",
-  passwordSalt: "a3f2d1c4b5e6...",  // 64 hex chars = 256 bits
-  passwordHash: "8f3a2d1c4b5e6...",  // 128 hex chars = 512 bits
-  pinSalt: "d4e5f6a7b8c9...",
-  pinHash: "c5d6e7f8a9b0..."
+username: "admin",
+passwordSalt: "a3f2d1c4b5e6...", // 64 hex chars = 256 bits
+passwordHash: "8f3a2d1c4b5e6...", // 128 hex chars = 512 bits
+pinSalt: "d4e5f6a7b8c9...",
+pinHash: "c5d6e7f8a9b0..."
 }
 ```
 
@@ -2046,12 +2322,12 @@ function makeSalt() {
 **Access Token Payload**:
 ```json
 {
-  "sub": "507f1f77bcf86cd799439011",
-  "username": "resident1",
-  "role": "resident",
-  "unitId": "507f1f77bcf86cd799439012",
-  "iat": 1707398400,
-  "exp": 1707402000
+"sub": "507f1f77bcf86cd799439011",
+"username": "resident1",
+"role": "resident",
+"unitId": "507f1f77bcf86cd799439012",
+"iat": 1707398400,
+"exp": 1707402000
 }
 ```
 
@@ -2070,32 +2346,32 @@ function makeSalt() {
 ```javascript
 // Account_service/controllers/auth.controller.js:45-68
 const token = jwt.sign(
-  {
-    sub: String(user._id),
-    username: user.username,
-    role: user.role,
-    unitId: user.unitId
-  },
-  process.env.JWT_SECRET,
-  { expiresIn: user.role === 'resident' ? '1h' : '8h' }
+{
+sub: String(user._id),
+username: user.username,
+role: user.role,
+unitId: user.unitId
+},
+process.env.JWT_SECRET,
+{ expiresIn: user.role === 'resident' ? '1h' : '8h' }
 );
 
 // Create refresh token
 const refreshToken = crypto.randomBytes(32).toString('hex');
 const refreshDoc = new RefreshToken({
-  userId: user._id,
-  tabletId: req.params.tabletId || null,
-  token: refreshToken,
-  expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
+userId: user._id,
+tabletId: req.params.tabletId || null,
+token: refreshToken,
+expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
 });
 await refreshDoc.save();
 
 // Set httpOnly cookie
 res.cookie('refreshToken', refreshToken, {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'strict',
-  maxAge: 7 * 24 * 60 * 60 * 1000
+httpOnly: true,
+secure: process.env.NODE_ENV === 'production',
+sameSite: 'strict',
+maxAge: 7 * 24 * 60 * 60 * 1000
 });
 ```
 
@@ -2108,14 +2384,14 @@ res.cookie('refreshToken', refreshToken, {
 ```javascript
 // Account_service/middleware/auth.middleware.js:22-30
 function requireRole(...allowedRoles) {
-  return (req, res, next) => {
-    if (!allowedRoles.includes(req.user.role)) {
-      return res.status(403).json({
-        error: { code: 'INSUFFICIENT_ROLE', message: 'Access denied' }
-      });
-    }
-    next();
-  };
+return (req, res, next) => {
+if (!allowedRoles.includes(req.user.role)) {
+return res.status(403).json({
+error: { code: 'INSUFFICIENT_ROLE', message: 'Access denied' }
+});
+}
+next();
+};
 }
 ```
 
@@ -2138,9 +2414,9 @@ router.get('/api/units', requireAuth, requireRole('admin', 'staff'), unitControl
 const deviceSecret = crypto.randomBytes(32).toString('hex'); // 256-bit secret
 
 const tablet = new TabletSession({
-  tabletId: `${unitNumber}-tablet`,
-  unitId: unit._id,
-  deviceSecret
+tabletId: `${unitNumber}-tablet`,
+unitId: unit._id,
+deviceSecret
 });
 ```
 
@@ -2148,37 +2424,37 @@ const tablet = new TabletSession({
 ```javascript
 // Account_service/middleware/auth.middleware.js:32-58
 async function requireDeviceSecret(req, res, next) {
-  const deviceSecret = req.headers['x-device-secret'];
-  if (!deviceSecret) {
-    return res.status(401).json({ error: { code: 'INVALID_DEVICE_SECRET' } });
-  }
+const deviceSecret = req.headers['x-device-secret'];
+if (!deviceSecret) {
+return res.status(401).json({ error: { code: 'INVALID_DEVICE_SECRET' } });
+}
 
-  const session = await TabletSession.findOne({ tabletId: req.params.tabletId });
-  if (!session) {
-    return res.status(404).json({ error: { code: 'TABLET_NOT_FOUND' } });
-  }
+const session = await TabletSession.findOne({ tabletId: req.params.tabletId });
+if (!session) {
+return res.status(404).json({ error: { code: 'TABLET_NOT_FOUND' } });
+}
 
-  // Timing-safe comparison prevents side-channel attacks
-  const expected = Buffer.from(session.deviceSecret, 'utf8');
-  const provided = Buffer.from(deviceSecret, 'utf8');
+// Timing-safe comparison prevents side-channel attacks
+const expected = Buffer.from(session.deviceSecret, 'utf8');
+const provided = Buffer.from(deviceSecret, 'utf8');
 
-  if (expected.length !== provided.length ||
-      !crypto.timingSafeEqual(expected, provided)) {
-    return res.status(401).json({ error: { code: 'INVALID_DEVICE_SECRET' } });
-  }
+if (expected.length !== provided.length ||
+!crypto.timingSafeEqual(expected, provided)) {
+return res.status(401).json({ error: { code: 'INVALID_DEVICE_SECRET' } });
+}
 
-  req.tabletSession = session;
-  next();
+req.tabletSession = session;
+next();
 }
 ```
 
 **Why timing-safe comparison?**
 
 ```javascript
-// ❌ Vulnerable to timing attacks
+// Vulnerable to timing attacks
 if (session.deviceSecret === deviceSecret) { ... }
 
-// ✅ Constant-time comparison
+// Constant-time comparison
 crypto.timingSafeEqual(expected, provided)
 ```
 
@@ -2195,31 +2471,31 @@ Standard string comparison (`===`) exits early on first mismatch, leaking inform
 const rateLimit = require('express-rate-limit');
 
 const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,  // 15-minute sliding window
-  max: 5,                     // 5 attempts per window
-  standardHeaders: true,      // Return rate limit info in headers
-  legacyHeaders: false,
-  handler: (req, res) => {
-    res.status(429).json({
-      error: {
-        code: 'RATE_LIMITED',
-        message: 'Too many login attempts. Try again in 15 minutes.'
-      }
-    });
-  }
+windowMs: 15 * 60 * 1000, // 15-minute sliding window
+max: 5, // 5 attempts per window
+standardHeaders: true, // Return rate limit info in headers
+legacyHeaders: false,
+handler: (req, res) => {
+res.status(429).json({
+error: {
+code: 'RATE_LIMITED',
+message: 'Too many login attempts. Try again in 15 minutes.'
+}
+});
+}
 });
 
 const pinLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5,
-  handler: (req, res) => {
-    res.status(429).json({
-      error: {
-        code: 'RATE_LIMITED',
-        message: 'Too many PIN attempts. Try again in 15 minutes.'
-      }
-    });
-  }
+windowMs: 15 * 60 * 1000,
+max: 5,
+handler: (req, res) => {
+res.status(429).json({
+error: {
+code: 'RATE_LIMITED',
+message: 'Too many PIN attempts. Try again in 15 minutes.'
+}
+});
+}
 });
 ```
 
@@ -2240,15 +2516,15 @@ const pinLimiter = rateLimit({
 ```javascript
 // Task_service/index.js:14-24
 const corsOptions = {
-  origin: [
-    'http://localhost:3000',  // Frontend dev server
-    'http://localhost:5173',  // Vite dev server
-    'http://localhost:80',    // Docker frontend
-    process.env.FRONTEND_URL  // Production URL
-  ],
-  credentials: true,          // Allow cookies (refresh tokens)
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Device-Secret']
+origin: [
+'http://localhost:3000', // Frontend dev server
+'http://localhost:5173', // Vite dev server
+'http://localhost:80', // Docker frontend
+process.env.FRONTEND_URL // Production URL
+],
+credentials: true, // Allow cookies (refresh tokens)
+methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+allowedHeaders: ['Content-Type', 'Authorization', 'X-Device-Secret']
 };
 
 app.use(cors(corsOptions));
@@ -2368,7 +2644,7 @@ node index.js
 ```bash
 cd Task_service
 npm install
-npm run dev  # Uses nodemon
+npm run dev # Uses nodemon
 # Runs on http://localhost:3002
 ```
 
@@ -2431,93 +2707,93 @@ docker push your-registry/task-service:v1.0
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: task-service
-  namespace: smartdisplayhub
+name: task-service
+namespace: smartdisplayhub
 spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: task-service
-  template:
-    metadata:
-      labels:
-        app: task-service
-    spec:
-      containers:
-      - name: task-service
-        image: your-registry/task-service:v1.0
-        ports:
-        - containerPort: 3002
-        env:
-        - name: MONGODB_URI
-          valueFrom:
-            secretKeyRef:
-              name: mongodb-secret
-              key: uri
-        - name: JWT_SECRET
-          valueFrom:
-            secretKeyRef:
-              name: jwt-secret
-              key: secret
-        resources:
-          requests:
-            memory: "256Mi"
-            cpu: "250m"
-          limits:
-            memory: "512Mi"
-            cpu: "500m"
-        livenessProbe:
-          httpGet:
-            path: /health
-            port: 3002
-          initialDelaySeconds: 30
-          periodSeconds: 10
-        readinessProbe:
-          httpGet:
-            path: /health
-            port: 3002
-          initialDelaySeconds: 5
-          periodSeconds: 5
+replicas: 3
+selector:
+matchLabels:
+app: task-service
+template:
+metadata:
+labels:
+app: task-service
+spec:
+containers:
+- name: task-service
+image: your-registry/task-service:v1.0
+ports:
+- containerPort: 3002
+env:
+- name: MONGODB_URI
+valueFrom:
+secretKeyRef:
+name: mongodb-secret
+key: uri
+- name: JWT_SECRET
+valueFrom:
+secretKeyRef:
+name: jwt-secret
+key: secret
+resources:
+requests:
+memory: "256Mi"
+cpu: "250m"
+limits:
+memory: "512Mi"
+cpu: "500m"
+livenessProbe:
+httpGet:
+path: /health
+port: 3002
+initialDelaySeconds: 30
+periodSeconds: 10
+readinessProbe:
+httpGet:
+path: /health
+port: 3002
+initialDelaySeconds: 5
+periodSeconds: 5
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: task-service
-  namespace: smartdisplayhub
+name: task-service
+namespace: smartdisplayhub
 spec:
-  selector:
-    app: task-service
-  ports:
-  - protocol: TCP
-    port: 3002
-    targetPort: 3002
-  type: ClusterIP
+selector:
+app: task-service
+ports:
+- protocol: TCP
+port: 3002
+targetPort: 3002
+type: ClusterIP
 ---
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: task-service-hpa
-  namespace: smartdisplayhub
+name: task-service-hpa
+namespace: smartdisplayhub
 spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: task-service
-  minReplicas: 2
-  maxReplicas: 10
-  metrics:
-  - type: Resource
-    resource:
-      name: cpu
-      target:
-        type: Utilization
-        averageUtilization: 70
-  - type: Resource
-    resource:
-      name: memory
-      target:
-        type: Utilization
-        averageUtilization: 80
+scaleTargetRef:
+apiVersion: apps/v1
+kind: Deployment
+name: task-service
+minReplicas: 2
+maxReplicas: 10
+metrics:
+- type: Resource
+resource:
+name: cpu
+target:
+type: Utilization
+averageUtilization: 70
+- type: Resource
+resource:
+name: memory
+target:
+type: Utilization
+averageUtilization: 80
 ```
 
 **3. Deploy**
@@ -2586,12 +2862,12 @@ kubectl top pods -n smartdisplayhub
 
 | Criterion | Microservices (Our Choice) | Monolith |
 |-----------|---------------------------|----------|
-| **Independent Scaling** | ✅ Scale Task Service (alert-heavy) independently | ❌ Must scale entire application |
-| **Team Autonomy** | ✅ Frontend, Account, Task, Gamification teams work in parallel | ❌ Coordination bottlenecks |
-| **Fault Isolation** | ✅ Bug in Gamification doesn't crash Task Service | ❌ Single point of failure |
-| **Technology Flexibility** | ✅ Future Vision Service can use Python (AI libs) | ❌ Locked into one tech stack |
-| **Deployment Risk** | ✅ Deploy Account Service without touching Task Service | ❌ Full application deployment risk |
-| **Database Optimization** | ✅ Tune MongoDB indexes per service workload | ❌ One-size-fits-all database |
+| **Independent Scaling** | Scale Task Service (alert-heavy) independently | Must scale entire application |
+| **Team Autonomy** | Frontend, Account, Task, Gamification teams work in parallel | Coordination bottlenecks |
+| **Fault Isolation** | Bug in Gamification doesn't crash Task Service | Single point of failure |
+| **Technology Flexibility** | Future Vision Service can use Python (AI libs) | Locked into one tech stack |
+| **Deployment Risk** | Deploy Account Service without touching Task Service | Full application deployment risk |
+| **Database Optimization** | Tune MongoDB indexes per service workload | One-size-fits-all database |
 
 **Real-world scenario**:
 - **Morning peak** (7-9 AM): 200 residents receive medication reminders → Scale Task Service to 5 instances
@@ -2604,11 +2880,11 @@ kubectl top pods -n smartdisplayhub
 
 | Feature | MongoDB (Our Choice) | PostgreSQL |
 |---------|---------------------|------------|
-| **Schema Flexibility** | ✅ Add new badge criteria without migrations | ❌ Requires ALTER TABLE migrations |
-| **Embedded Documents** | ✅ Schedule embeds task array, 1 query | ❌ JOIN schedules + tasks, 2 queries |
-| **Horizontal Scaling** | ✅ Sharding ready (shard by userId) | ⚠️ Requires Citus extension |
-| **JSON Queries** | ✅ Native BSON, fast nested queries | ⚠️ JSONB slower than relational |
-| **Indexes** | ✅ 12+ indexes on Alert/Schedule models | ✅ Comparable performance |
+| **Schema Flexibility** | Add new badge criteria without migrations | Requires ALTER TABLE migrations |
+| **Embedded Documents** | Schedule embeds task array, 1 query | JOIN schedules + tasks, 2 queries |
+| **Horizontal Scaling** | Sharding ready (shard by userId) | Requires Citus extension |
+| **JSON Queries** | Native BSON, fast nested queries | JSONB slower than relational |
+| **Indexes** | 12+ indexes on Alert/Schedule models | Comparable performance |
 
 **Example: Embedded documents benefit**
 
@@ -2628,9 +2904,9 @@ const tasks = await db.query('SELECT * FROM schedule_tasks WHERE schedule_id = $
 
 | Strategy | Benefits | Drawbacks |
 |----------|----------|-----------|
-| **WebSocket Only** | ⚡ Low latency (< 100ms) | ❌ Fails silently during network issues |
-| **Polling Only** | ✅ Reliable, firewall-friendly | ⏱️ High latency (30s+), server load |
-| **Hybrid (Our Choice)** | ✅ Real-time when possible, fallback when needed | ⚠️ Slightly more complex implementation |
+| **WebSocket Only** | Low latency (< 100ms) | Fails silently during network issues |
+| **Polling Only** | Reliable, firewall-friendly | High latency (30s+), server load |
+| **Hybrid (Our Choice)** | Real-time when possible, fallback when needed | Slightly more complex implementation |
 
 **Battery impact**:
 - **WebSocket**: ~2% battery drain per hour (persistent connection)
@@ -2643,16 +2919,16 @@ const tasks = await db.query('SELECT * FROM schedule_tasks WHERE schedule_id = $
 
 | Approach | Benefits | Drawbacks |
 |----------|----------|-----------|
-| **Session Cookies** | ✅ Instant revocation (clear server session) | ❌ Requires Redis/DB session store, limits horizontal scaling |
-| **JWT Only (long expiry)** | ✅ Stateless, scalable | ❌ Cannot revoke before expiry, security risk if leaked |
-| **JWT + Refresh (Our Choice)** | ✅ Stateless + short-lived access tokens (1h) + long sessions (7d) | ⚠️ Refresh token DB lookup (acceptable trade-off) |
+| **Session Cookies** | Instant revocation (clear server session) | Requires Redis/DB session store, limits horizontal scaling |
+| **JWT Only (long expiry)** | Stateless, scalable | Cannot revoke before expiry, security risk if leaked |
+| **JWT + Refresh (Our Choice)** | Stateless + short-lived access tokens (1h) + long sessions (7d) | Refresh token DB lookup (acceptable trade-off) |
 
 **Example: Token theft scenario**
 
 | Scenario | JWT Only (7d expiry) | JWT + Refresh (1h + 7d) |
 |----------|----------------------|-------------------------|
-| Attacker steals access token | ❌ Valid for 7 days | ✅ Valid for 1 hour only |
-| Attacker steals refresh token | N/A | ⚠️ Can generate new tokens for 7 days (mitigated by DB deletion on logout) |
+| Attacker steals access token | Valid for 7 days | Valid for 1 hour only |
+| Attacker steals refresh token | N/A | Can generate new tokens for 7 days (mitigated by DB deletion on logout) |
 
 ---
 
@@ -2660,9 +2936,9 @@ const tasks = await db.query('SELECT * FROM schedule_tasks WHERE schedule_id = $
 
 | Phase | Tool | Rationale |
 |-------|------|-----------|
-| **MVP/Development** | Docker Compose (Our Choice) | ✅ Simple `docker-compose up`, no cluster setup |
-| **Production (Small Scale)** | Docker Swarm | ✅ Native Docker orchestration, low overhead |
-| **Production (Large Scale)** | Kubernetes | ✅ Advanced features (HPA, rolling updates, service mesh) |
+| **MVP/Development** | Docker Compose (Our Choice) | Simple `docker-compose up`, no cluster setup |
+| **Production (Small Scale)** | Docker Swarm | Native Docker orchestration, low overhead |
+| **Production (Large Scale)** | Kubernetes | Advanced features (HPA, rolling updates, service mesh) |
 
 **Kubernetes is overkill for MVP**:
 - Adds complexity: ConfigMaps, Secrets, Ingress, Persistent Volumes
@@ -2716,21 +2992,21 @@ itemEpoch.setUTCMinutes(itemEpoch.getUTCMinutes() + offset); // Corrects to user
 ```javascript
 // Task_service/services/scheduler.service.js:72-109
 async checkDailyReset() {
-  const today = new Date().toISOString().split('T')[0]; // "2026-02-08"
+const today = new Date().toISOString().split('T')[0]; // "2026-02-08"
 
-  if (this.lastResetDate !== today) {
-    console.log(`[Scheduler] Day change detected: ${this.lastResetDate} → ${today}`);
+if (this.lastResetDate !== today) {
+console.log(`[Scheduler] Day change detected: ${this.lastResetDate} → ${today}`);
 
-    // Reset all non-pending tasks to pending
-    const result = await Schedule.updateMany(
-      { isActive: true, 'schedule.status': { $in: ['completed', 'missed', 'snoozed'] } },
-      { $set: { 'schedule.$[elem].status': 'pending' } },
-      { arrayFilters: [{ 'elem.status': { $in: ['completed', 'missed', 'snoozed'] } }] }
-    );
+// Reset all non-pending tasks to pending
+const result = await Schedule.updateMany(
+{ isActive: true, 'schedule.status': { $in: ['completed', 'missed', 'snoozed'] } },
+{ $set: { 'schedule.$[elem].status': 'pending' } },
+{ arrayFilters: [{ 'elem.status': { $in: ['completed', 'missed', 'snoozed'] } }] }
+);
 
-    console.log(`[Scheduler] Daily reset complete: ${result.modifiedCount} schedules updated`);
-    this.lastResetDate = today;
-  }
+console.log(`[Scheduler] Daily reset complete: ${result.modifiedCount} schedules updated`);
+this.lastResetDate = today;
+}
 }
 ```
 
@@ -2749,22 +3025,22 @@ async checkDailyReset() {
 ```javascript
 // Task_service/services/scheduler.service.js:175-186
 if (overdueSeconds > 1200) { // 20 minutes
-  item.status = 'missed';
-  await doc.save();
+item.status = 'missed';
+await doc.save();
 
-  // Mark alert as missed
-  await Alert.updateOne(
-    { _id: alert._id },
-    {
-      $set: {
-        type: 'missed',
-        isVisible: false
-      }
-    }
-  );
+// Mark alert as missed
+await Alert.updateOne(
+{ _id: alert._id },
+{
+$set: {
+type: 'missed',
+isVisible: false
+}
+}
+);
 
-  console.log(`[Scheduler] Task ${item.name} marked as missed (${Math.floor(overdueSeconds / 60)} min overdue)`);
-  continue; // Skip creating new alert
+console.log(`[Scheduler] Task ${item.name} marked as missed (${Math.floor(overdueSeconds / 60)} min overdue)`);
+continue; // Skip creating new alert
 }
 ```
 
@@ -2784,23 +3060,23 @@ if (overdueSeconds > 1200) { // 20 minutes
 // Account_service/controllers/user.controller.js:299-318
 // Cascade delete to Task Service
 try {
-  const taskRes = await fetch(`http://localhost:3002/api/tasks/user/${userId}`, {
-    method: 'DELETE'
-  });
-  console.log('Task service cascade delete:', await taskRes.json());
+const taskRes = await fetch(`http://localhost:3002/api/tasks/user/${userId}`, {
+method: 'DELETE'
+});
+console.log('Task service cascade delete:', await taskRes.json());
 } catch (err) {
-  console.warn('Failed to delete user tasks:', err.message);
-  // Continue anyway - fail-safe pattern
+console.warn('Failed to delete user tasks:', err.message);
+// Continue anyway - fail-safe pattern
 }
 
 // Cascade delete to Gamification Service
 try {
-  const gamRes = await fetch(`http://localhost:3004/api/gamification/user/${userId}`, {
-    method: 'DELETE'
-  });
-  console.log('Gamification service cascade delete:', await gamRes.json());
+const gamRes = await fetch(`http://localhost:3004/api/gamification/user/${userId}`, {
+method: 'DELETE'
+});
+console.log('Gamification service cascade delete:', await gamRes.json());
 } catch (err) {
-  console.warn('Failed to delete gamification data:', err.message);
+console.warn('Failed to delete gamification data:', err.message);
 }
 ```
 
@@ -2819,9 +3095,9 @@ try {
 ```typescript
 // Frontend_service/src/hooks/useWebSocketAlerts.ts:74-77
 if (wsRef.current &&
-    (wsRef.current.readyState === WebSocket.OPEN ||
-     wsRef.current.readyState === WebSocket.CONNECTING)) {
-  return; // Early return prevents duplicate connections
+(wsRef.current.readyState === WebSocket.OPEN ||
+wsRef.current.readyState === WebSocket.CONNECTING)) {
+return; // Early return prevents duplicate connections
 }
 ```
 
@@ -2934,26 +3210,26 @@ chore: update dependencies to latest versions
 **Architecture**:
 
 ```
-┌─────────────────────────────────────────────┐
-│          Application Load Balancer          │
-│         (ALB with SSL termination)          │
-└────────────┬────────────────────────────────┘
-             │
-   ┌─────────┴─────────┬──────────────┐
-   │                   │              │
-┌──▼──────────┐  ┌────▼────────┐  ┌──▼──────────┐
-│ Task Service│  │Account Svc  │  │Gamification │
-│ (Fargate)   │  │ (Fargate)   │  │   (Fargate) │
-│ 2-10 tasks  │  │ 1-2 tasks   │  │   1 task    │
-└─────────────┘  └─────────────┘  └─────────────┘
-       │                │                │
-       └────────────────┴────────────────┘
-                        │
-                 ┌──────▼──────┐
-                 │ MongoDB     │
-                 │ Atlas       │
-                 │ (M10 tier)  │
-                 └─────────────┘
+
+Application Load Balancer 
+(ALB with SSL termination) 
+
+
+
+
+
+Task Service Account Svc Gamification 
+(Fargate) (Fargate) (Fargate) 
+2-10 tasks 1-2 tasks 1 task 
+
+
+
+
+
+MongoDB 
+Atlas 
+(M10 tier) 
+
 ```
 
 **Benefits**:
@@ -2993,9 +3269,9 @@ chore: update dependencies to latest versions
 const CircuitBreaker = require('opossum');
 
 const fetchUsernameCircuit = new CircuitBreaker(fetchUsername, {
-  timeout: 3000,        // 3s timeout
-  errorThresholdPercentage: 50,
-  resetTimeout: 30000   // Try again after 30s
+timeout: 3000, // 3s timeout
+errorThresholdPercentage: 50,
+resetTimeout: 30000 // Try again after 30s
 });
 
 fetchUsernameCircuit.fallback(() => 'Unknown User');
@@ -3026,12 +3302,12 @@ provider.register();
 **Trace Example**:
 ```
 [Trace ID: abc123]
-├─ Frontend: GET /resident/dashboard (120ms)
-│  └─ Task Service: GET /api/tasks/user/123/today (80ms)
-│     ├─ MongoDB: find schedules (15ms)
-│     ├─ Account Service: GET /api/users/123 (40ms)
-│     │  └─ MongoDB: findOne user (8ms)
-│     └─ MongoDB: find tasks (12ms)
+Frontend: GET /resident/dashboard (120ms)
+Task Service: GET /api/tasks/user/123/today (80ms)
+MongoDB: find schedules (15ms)
+Account Service: GET /api/users/123 (40ms)
+MongoDB: findOne user (8ms)
+MongoDB: find tasks (12ms)
 ```
 
 ---
@@ -3059,18 +3335,18 @@ Services → Filebeat → Logstash → Elasticsearch → Kibana
 **Architecture**:
 
 ```
-┌─────────────────────────────────────────────┐
-│           Vision Processing Service          │
-│         (Python 3.11 + FastAPI)             │
-├─────────────────────────────────────────────┤
-│  - OpenCV: Frame capture (1 FPS)            │
-│  - YOLO v8: Object detection                │
-│    • Dishwashing: Hands + water + dish     │
-│    • Teeth brushing: Toothbrush + motion   │
-│    • Medication: Pill bottle + hand-mouth  │
-│  - MediaPipe: Pose estimation               │
-│  - Confidence threshold: 70%                │
-└─────────────────────────────────────────────┘
+
+Vision Processing Service 
+(Python 3.11 + FastAPI) 
+
+- OpenCV: Frame capture (1 FPS) 
+- YOLO v8: Object detection 
+• Dishwashing: Hands + water + dish 
+• Teeth brushing: Toothbrush + motion 
+• Medication: Pill bottle + hand-mouth 
+- MediaPipe: Pose estimation 
+- Confidence threshold: 70% 
+
 ```
 
 **Endpoints** (planned):
@@ -3091,13 +3367,13 @@ Services → Filebeat → Logstash → Elasticsearch → Kibana
 // Future implementation
 const recognition = new webkitSpeechRecognition();
 recognition.onresult = (event) => {
-  const command = event.results[0][0].transcript.toLowerCase();
+const command = event.results[0][0].transcript.toLowerCase();
 
-  if (command.includes('complete')) {
-    handleComplete();
-  } else if (command.includes('snooze')) {
-    handleSnooze();
-  }
+if (command.includes('complete')) {
+handleComplete();
+} else if (command.includes('snooze')) {
+handleSnooze();
+}
 };
 ```
 
@@ -3115,14 +3391,14 @@ recognition.onresult = (event) => {
 ```typescript
 // en.json
 {
-  "task.complete": "Complete",
-  "task.snooze": "Snooze 15 min"
+"task.complete": "Complete",
+"task.snooze": "Snooze 15 min"
 }
 
 // zh.json
 {
-  "task.complete": "完成",
-  "task.snooze": "推迟 15 分钟"
+"task.complete": "",
+"task.snooze": " 15 "
 }
 ```
 
@@ -3177,8 +3453,8 @@ For academic purposes only. Not licensed for commercial use.
 
 For questions or feedback, please contact the team via GitHub issues:
 
-📧 [https://github.com/LiangDingxuan/CNAD_Assg2/issues](https://github.com/LiangDingxuan/CNAD_Assg2/issues)
+[https://github.com/LiangDingxuan/CNAD_Assg2/issues](https://github.com/LiangDingxuan/CNAD_Assg2/issues)
 
 ---
 
-**Built with ❤️ by Team Kai, Dingxuan, Haiwen, Zhenghao | Jan-Feb 2026**
+**Built with by Team Kai, Dingxuan, Haiwen, Zhenghao | Jan-Feb 2026**
