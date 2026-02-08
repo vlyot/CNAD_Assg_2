@@ -287,6 +287,9 @@ const VideoStreamer: React.FC = () => {
         ...dishStatus
       }, ...prev.slice(0, 9)]);
 
+      // Expose current detection to window for auto-detection
+      (window as any).currentVideoDetection = result;
+
       // Send result to server for storage
       try {
         console.log('[VideoStreamer] 📡 Sending detection result to server:', API_URL);

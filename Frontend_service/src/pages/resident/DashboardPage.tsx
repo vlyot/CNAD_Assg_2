@@ -56,6 +56,8 @@ export function ResidentDashboardPage() {
   const [isSnoozing, setIsSnoozing] = useState(false);
   const [points, setPoints] = useState(0);
   const [showVideoStreamer, setShowVideoStreamer] = useState(false);
+  const [isAutoDetecting, setIsAutoDetecting] = useState(false);
+  const [autoDetectionTaskId, setAutoDetectionTaskId] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const { currentUser, isAuthenticated, isLoading, tabletConfig } = useTabletAuth();
@@ -304,7 +306,124 @@ export function ResidentDashboardPage() {
     } finally {
       setAlarmOpen(false);
     }
-  }, [alarmData, tasks, fetchTasks]);  
+  }, [alarmData, tasks, fetchTasks]);
+
+  // Automatic dish detection for dishes tasks
+  const handleAutoDishDetection = useCallback(async (task: TabletTask) => {
+    if (!task || task.status === 'completed' || isAutoDetecting) return;
+
+    console.log(`[AutoDetection] Starting dish detection for task: ${task.name}`);
+    setIsAutoDetecting(true);
+    setAutoDetectionTaskId(task.id);
+
+    try {
+      // Show VideoStreamer if not already visible
+      if (!showVideoStreamer) {
+        setShowVideoStreamer(true);
+        // Wait a moment for VideoStreamer to initialize
+        await new Promise(resolve => setTimeout(resolve, 2000));
+      }
+
+      // Get detection result from VideoStreamer component
+      // We'll need to modify VideoStreamer to expose its current detection state
+      const maxWaitTime = 10000; // 10 seconds max wait
+      const checkInterval = 500; // Check every 500ms
+      let elapsedTime = 0;
+
+      while (elapsedTime < maxWaitTime) {
+        // Try to get current detection result from VideoStreamer
+        const detectionResult = (window as any).currentVideoDetection;
+        
+        if (detectionResult && detectionResult.dishStatus) {
+          const { status, confidence, items } = detectionResult.dishStatus;
+          
+          console.log(`[AutoDetection] Detection result:`, { status, confidence, items });
+          
+          // Check if dishes are detected (completed status or high confidence with dish items)
+          const dishesDetected = status === 'completed' || 
+            (confidence > 60 && items.some((item: string) => 
+              ['bowl', 'plate', 'cup', 'food'].includes(item.toLowerCase())
+            ));
+
+          if (dishesDetected) {
+            console.log(`[AutoDetection] ✅ Dishes detected! Marking task as completed.`);
+            // Mark task as completed without alarm
+            const res = await fetch(`http://localhost:3002/api/tasks/schedules/${task.scheduleId}/tasks/${task.taskId}/status`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status: 'completed' }),
+            });
+            
+            if (res.ok) {
+              // Refresh tasks to show completion
+              await fetchTasks();
+              console.log(`[AutoDetection] ✅ Task ${task.name} marked as completed automatically.`);
+            } else {
+              throw new Error('Failed to mark task as completed');
+            }
+            return;
+          } else {
+            console.log(`[AutoDetection] ❌ No dishes detected. Will trigger normal alarm.`);
+            // No dishes detected, trigger normal alarm flow
+            setAlarmData({
+              _id: `auto-${task.id}`,
+              taskName: task.name,
+              taskIcon: task.icon,
+              scheduledTime: task.scheduledTime,
+              canSnooze: true,
+              message: `Time to ${task.name.toLowerCase()}! Please complete your task.`
+            });
+            setAlarmOpen(true);
+            return;
+          }
+        }
+
+        await new Promise(resolve => setTimeout(resolve, checkInterval));
+        elapsedTime += checkInterval;
+      }
+
+      // Timeout reached - trigger normal alarm
+      console.log(`[AutoDetection] ⏰ Detection timeout. Triggering normal alarm.`);
+      setAlarmData({
+        _id: `auto-${task.id}`,
+        taskName: task.name,
+        taskIcon: task.icon,
+        scheduledTime: task.scheduledTime,
+        canSnooze: true,
+        message: `Time to ${task.name.toLowerCase()}! Please complete your task.`
+      });
+      setAlarmOpen(true);
+
+    } catch (error) {
+      console.error(`[AutoDetection] Error:`, error);
+      // Fallback to normal alarm on error
+      setAlarmData({
+        _id: `auto-${task.id}`,
+        taskName: task.name,
+        taskIcon: task.icon,
+        scheduledTime: task.scheduledTime,
+        canSnooze: true,
+        message: `Time to ${task.name.toLowerCase()}! Please complete your task.`
+      });
+      setAlarmOpen(true);
+    } finally {
+      setIsAutoDetecting(false);
+      setAutoDetectionTaskId(null);
+    }
+  }, [showVideoStreamer, isAutoDetecting, fetchTasks]);
+
+  // Check for dishes tasks that need auto-detection
+  const checkDishesTasks = useCallback(() => {
+    const dishesTasks = tasks.filter(task => 
+      task.status === 'due_now' && 
+      task.name.toLowerCase().includes('dish')
+    );
+
+    dishesTasks.forEach(task => {
+      console.log(`[AutoDetection] Found dishes task: ${task.name}, status: ${task.status}`);
+      handleAutoDishDetection(task);
+    });
+  }, [tasks, handleAutoDishDetection]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -312,6 +431,16 @@ export function ResidentDashboardPage() {
     }, 1000);
     return () => clearInterval(timer);
   }, []);
+
+  // Auto-detection effect for dishes tasks
+  useEffect(() => {
+    // Check for dishes tasks every 30 seconds
+    const interval = setInterval(() => {
+      checkDishesTasks();
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, [checkDishesTasks]);
 
   if (isLoading || loading) {
     return (
@@ -360,7 +489,20 @@ export function ResidentDashboardPage() {
           <div className="mt-4 max-h-80 overflow-y-auto">
             <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-gray-700">Kitchen Camera Detection</h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-semibold text-gray-700">Kitchen Camera Detection</h3>
+                  {isAutoDetecting && (
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+                      <span className="text-xs text-blue-600">Auto-detecting...</span>
+                      {autoDetectionTaskId && (
+                        <Badge variant="outline" className="text-xs">
+                          Task {autoDetectionTaskId.slice(-4)}
+                        </Badge>
+                      )}
+                    </div>
+                  )}
+                </div>
                 <button
                   onClick={() => setShowVideoStreamer(false)}
                   className="text-gray-500 hover:text-gray-700"
