@@ -98,48 +98,9 @@ PWIDs complete ADLs **independently** with minimal staff intervention, while car
 
 The system is designed as **6 independent microservices**, each with clear boundaries, dedicated databases, and single responsibilities.
 
-```mermaid
-graph TB
-subgraph Frontend Layer
-A[React Frontend<br/>Port 3000]
-end
+<img width="1386" height="762" alt="image" src="https://github.com/user-attachments/assets/4bb12900-1dd5-4dde-baa6-14348ad1a649" />
+You may access the full diagram here: https://app.eraser.io/workspace/1JLKDSVNRAY0GiKKsCWW?origin=share
 
-subgraph Backend Services
-B[Account Service<br/>Port 3001]
-C[Task Service<br/>Port 3002]
-D[Gamification Service<br/>Port 3004]
-E[Video Service<br/>Port 3005]
-end
-
-subgraph Data Layer
-F[(MongoDB<br/>account DB)]
-G[(MongoDB<br/>Task DB)]
-H[(MongoDB<br/>gamification DB)]
-end
-
-A -->|REST API + JWT| B
-A -->|REST + WebSocket| C
-A -->|REST API| D
-A -->|WebSocket Stream| E
-
-B --> F
-C --> G
-D --> H
-E --> G
-
-B -.->|Cascade Delete| C
-B -.->|Cascade Delete| D
-C -.->|Fetch Username| B
-
-style A fill:#61DAFB
-style B fill:#68A063
-style C fill:#68A063
-style D fill:#68A063
-style E fill:#68A063
-style F fill:#47A248
-style G fill:#47A248
-style H fill:#47A248
-```
 
 ### Service Boundaries
 
