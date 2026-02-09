@@ -671,6 +671,39 @@ exports.expireSnoozeTesting = async (req, res) => {
   }
 };
 
+// DEV-ONLY: Receive frontend debug logs
+exports.receiveFrontendLogs = async (req, res) => {
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(403).json({ message: 'Not available in production' });
+  }
+
+  try {
+    const { type, data } = req.body;
+    console.log(`[Frontend Debug] ${type}:`, JSON.stringify(data, null, 2));
+    
+    // Special handling for dashboard tasks
+    if (type === 'dashboard_tasks') {
+      console.log(`[Frontend Debug] Task Summary:`);
+      console.log(`  - Total tasks: ${data.totalTasks}`);
+      console.log(`  - Dishes tasks: ${data.dishesTasksCount}`);
+      console.log(`  - Completed tasks: ${data.completedTasks.length}`);
+      console.log(`  - Upcoming tasks: ${data.upcomingTasks.length}`);
+      
+      if (data.dishesTasksCount > 0) {
+        console.log(`[Frontend Debug] Dishes tasks found:`, data.dishesTasks);
+      } else {
+        console.log(`[Frontend Debug] ❌ No dishes tasks found in frontend!`);
+        console.log(`[Frontend Debug] All tasks:`, data.tasks.map(t => `${t.name} (${t.status})`));
+      }
+    }
+    
+    res.status(200).json({ received: true });
+  } catch (error) {
+    console.error('[receiveFrontendLogs] Error:', error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
 // CASCADE DELETE: Delete all user data (tasks, schedules, alerts)
 exports.deleteUserData = async (req, res) => {
   try {

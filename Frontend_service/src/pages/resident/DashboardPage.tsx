@@ -16,6 +16,8 @@ import VideoStreamer from '@/components/kitchen/VideoStreamer';
 
 // Helper function to determine task status based on time and completion
 const getTaskStatus = (taskStatus: string, scheduledTime: string): TabletTask['status'] => {
+  console.log(`[getTaskStatus] Input: taskStatus=${taskStatus}, scheduledTime=${scheduledTime}`);
+  
   if (taskStatus === 'completed') return 'completed';
   
   const now = new Date();
@@ -26,15 +28,24 @@ const getTaskStatus = (taskStatus: string, scheduledTime: string): TabletTask['s
   const diffMs = taskTime.getTime() - now.getTime();
   const diffMinutes = diffMs / (1000 * 60);
   
-  if (diffMinutes < -30) return 'overdue';
-  if (diffMinutes <= 0) return 'due_now';
-  return 'upcoming';
+  console.log(`[getTaskStatus] Now: ${now.toTimeString()}, Task time: ${taskTime.toTimeString()}, diffMinutes: ${diffMinutes}`);
+  
+  let status: TabletTask['status'];
+  if (diffMinutes < -30) status = 'overdue';
+  else if (diffMinutes <= 0) status = 'due_now';
+  else status = 'upcoming';
+  
+  console.log(`[getTaskStatus] Returning status: ${status}`);
+  return status;
 };
 
 const transformScheduleToTabletTask = (row: any): TabletTask => {
   const embedded = row.task || {};
 
-  return {
+  console.log(`[transformScheduleToTabletTask] Processing row:`, row);
+  console.log(`[transformScheduleToTabletTask] Embedded task:`, embedded);
+
+  const result = {
     id: row._id,                 // row id
     taskId: row.taskItemId,      // embedded task id
     scheduleId: row.scheduleId,
@@ -44,6 +55,9 @@ const transformScheduleToTabletTask = (row: any): TabletTask => {
     completedTime: embedded.status === "completed" ? row.time : undefined,
     status: getTaskStatus(embedded.status || "pending", row.time),
   };
+
+  console.log(`[transformScheduleToTabletTask] Transformed task:`, result);
+  return result;
 };
 
 export function ResidentDashboardPage() {
@@ -111,22 +125,62 @@ export function ResidentDashboardPage() {
       const d = new Date();
       const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+      console.log(`[Dashboard] Fetching tasks for residentId: ${residentId}, date: ${today}`);
+      console.log(`[Dashboard] Request URL: http://localhost:3002/api/tasks/user/${residentId}/timetable?date=${today}`);
+
       const response = await fetch(
         `http://localhost:3002/api/tasks/user/${residentId}/timetable?date=${today}`
       );
 
+      console.log(`[Dashboard] Response status: ${response.status}, ok: ${response.ok}`);
+
       if (!response.ok) {
         const text = await response.text().catch(() => "");
+        console.error(`[Dashboard] Failed response text: ${text}`);
         throw new Error(`Failed to fetch tasks (${response.status}): ${text}`);
       }
 
       const schedules = await response.json();
+      console.log(`[Dashboard] Raw schedules from API:`, schedules);
+      console.log(`[Dashboard] Number of schedules: ${schedules.length}`);
+
       const tabletTasks = schedules.map(transformScheduleToTabletTask);
+      console.log(`[Dashboard] Transformed tablet tasks:`, tabletTasks);
+      console.log(`[Dashboard] Number of tablet tasks: ${tabletTasks.length}`);
+
+      // Check for dishes tasks specifically
+      const dishesTasks = tabletTasks.filter((task: TabletTask) => 
+        task.name.toLowerCase().includes('dish')
+      );
+      console.log(`[Dashboard] Dishes tasks found: ${dishesTasks.length}`, dishesTasks);
 
       // Sort tasks by scheduled time
       tabletTasks.sort((a: TabletTask, b: TabletTask) => a.scheduledTime.localeCompare(b.scheduledTime));
 
       setTasks(tabletTasks);
+      console.log(`[Dashboard] Final tasks set:`, tabletTasks);
+      
+      // Send debug info to backend for logging
+      try {
+        await fetch('http://localhost:3002/api/debug/frontend-logs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'dashboard_tasks',
+            data: {
+              totalTasks: tabletTasks.length,
+              dishesTasksCount: dishesTasks.length,
+              tasks: tabletTasks,
+              dishesTasks: dishesTasks,
+              completedTasks: tabletTasks.filter((t: TabletTask) => t.status === 'completed'),
+              upcomingTasks: tabletTasks.filter((t: TabletTask) => t.status !== 'completed'),
+              timestamp: new Date().toISOString()
+            }
+          })
+        });
+      } catch (debugErr) {
+        console.error('Failed to send debug info:', debugErr);
+      }
     } catch (err) {
       console.error('Error fetching tasks:', err);
       setError((err as Error).message);
@@ -182,17 +236,25 @@ export function ResidentDashboardPage() {
 
     const pollAlerts = async () => {
       try {
+        console.log(`[Dashboard] Polling alerts for residentId: ${residentId}`);
         const res = await fetch(
           `http://localhost:3002/api/tasks/user/${residentId}/alerts?status=pending`
         );
+        console.log(`[Dashboard] Alerts response status: ${res.status}, ok: ${res.ok}`);
+        
         if (!res.ok) return;
         const alerts: Array<{ _id: string; isVisible?: boolean; taskName?: string; taskIcon?: string; scheduledTime?: string; canSnooze?: boolean; snoozedUntil?: string; message?: string }> = await res.json();
+        
+        console.log(`[Dashboard] Raw alerts from API:`, alerts);
+        console.log(`[Dashboard] Number of alerts: ${alerts.length}`);
 
         // Find the first visible alert we haven't already shown
         const newAlert = alerts.find(
           (a) => a.isVisible !== false && !triggeredAlertsRef.current.has(a._id)
         );
+        
         if (newAlert) {
+          console.log(`[Dashboard] Found new alert to show:`, newAlert);
           triggeredAlertsRef.current.add(newAlert._id);
           setAlarmData({
             _id: newAlert._id,
@@ -204,6 +266,8 @@ export function ResidentDashboardPage() {
             message: newAlert.message
           });
           setAlarmOpen(true);
+        } else {
+          console.log(`[Dashboard] No new alerts to show`);
         }
       } catch (err) {
         console.warn('[DashboardPage] Alert poll failed:', err);
@@ -467,6 +531,10 @@ export function ResidentDashboardPage() {
 
   const completedTasks = tasks.filter((t) => t.status === 'completed');
   const upcomingTasks = tasks.filter((t) => t.status !== 'completed');
+
+  console.log(`[Dashboard] Task breakdown - Total: ${tasks.length}, Completed: ${completedTasks.length}, Upcoming: ${upcomingTasks.length}`);
+  console.log(`[Dashboard] Completed tasks:`, completedTasks);
+  console.log(`[Dashboard] Upcoming tasks:`, upcomingTasks);
 
   return (
     <div className="h-screen overflow-hidden bg-background flex flex-col">
