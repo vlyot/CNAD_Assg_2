@@ -117,8 +117,25 @@ export async function getSchedule(userId: string): Promise<ScheduleDocument> {
   }
 
   const docs: ScheduleDocument[] = await res.json()
-  // Backend guarantees at least one doc via lazy-init upsert
-  return docs[0] ?? { _id: '', userId, schedule: [] }
+
+  // If no schedules exist, return empty schedule
+  if (docs.length === 0) {
+    return { _id: '', userId, schedule: [] }
+  }
+
+  // If only one schedule, return it directly
+  if (docs.length === 1) {
+    return docs[0]
+  }
+
+  // Merge all schedule documents into a single view
+  // Use the first document as the base and merge all embedded tasks
+  const mergedSchedule: ScheduleDocument = {
+    ...docs[0],
+    schedule: docs.flatMap(doc => doc.schedule || [])
+  }
+
+  return mergedSchedule
 }
 
 /** Delete a task by ID (also pulls it from any schedule it belongs to). */
