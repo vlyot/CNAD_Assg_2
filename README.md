@@ -394,19 +394,49 @@ Understand resident patterns with data-driven insights:
 
 ---
 
-#### Camera Verification (Future Enhancement)
+#### AI-Powered Dish Detection
 
-Optional AI-powered visual verification for select tasks:
+Automatic dish detection using computer vision to silently complete dishwashing tasks:
 
-- **Dishwashing**: AI detects hands, running water, dish, and sponge
-- **Teeth brushing**: Recognizes toothbrush near face with brushing motion
-- **Medication**: Identifies pill bottle, glass of water, hand-to-mouth gesture
+**How It Works**:
+- **Real-time Detection**: Uses browser camera with COCO-SSD model to detect kitchen objects
+- **Smart Analysis**: Identifies bowls, plates, cups, food, and utensils in real-time
+- **Automatic Completion**: When dishes are detected, marks tasks as completed without alarms
+- **Fallback Safety**: If no dishes detected, triggers normal alarm system
 
-**Privacy-first design**:
-- Camera only activates for specific tasks
-- No recording or storage of video (real-time processing only)
-- Residents can disable camera verification
-- AI runs locally on the device (no cloud upload)
+**AI Model & Technology**:
+- **Model**: COCO-SSD (Common Objects in Context) with TensorFlow.js
+- **Objects Detected**: 80 common objects, focused on 7 dish-related items
+- **Processing**: Client-side inference for privacy and real-time performance
+- **Confidence Threshold**: 60% minimum for reliable detection
+
+**Dish Status Logic**:
+- **`completed`**: Food + utensils + dishware detected → Auto-complete task
+- **`in_progress`**: Food + dishware detected → Continue monitoring
+- **`preparing`**: Only dishware detected → Wait for food/utensils
+- **`empty`**: No dish items → Trigger normal alarm
+
+**Auto-Detection Flow**:
+1. **Task Monitoring**: Checks every 30 seconds for "dish" tasks with `due_now` status
+2. **Camera Activation**: Automatically shows VideoStreamer for detection
+3. **10-Second Window**: Waits up to 10 seconds for AI analysis
+4. **Decision Making**: 
+   - Dishes detected → Silent task completion
+   - No dishes → Normal alarm with snooze option
+
+**Privacy-First Design**:
+- **Local Processing**: All AI inference happens in the browser
+- **No Video Storage**: Real-time processing only, no recordings saved
+- **Task-Specific**: Camera only activates for dish-related tasks
+- **User Control**: Residents can disable camera-based detection
+
+**Technical Implementation**:
+- **Frontend**: TensorFlow.js + COCO-SSD model in React component
+- **Backend**: Video Service stores detection history in MongoDB
+- **API**: REST endpoints for detection results and history
+- **Integration**: Auto-detection system integrates with task scheduler
+
+**For complete technical details**, see: [AUTO_DISH_DETECTION.md](./AUTO_DISH_DETECTION.md)
 
 ---
 
@@ -1434,6 +1464,8 @@ remainingPoints: userGam.points
 | **Rate Limiting** | express-rate-limit | 7.x | Brute-force protection | Simple middleware, sliding window algorithm |
 | **Task Scheduling** | node-cron | 3.x | Cron jobs (daily streak evaluation) | Familiar cron syntax, lightweight |
 | **HTTP Client** | node-fetch | 3.x | Inter-service communication | Standard Fetch API, promise-based |
+| **AI/Machine Learning** | TensorFlow.js | 4.15.0 | Browser-based AI inference | Client-side processing, real-time object detection |
+| **Object Detection** | COCO-SSD | 2.2.2 | Pre-trained object detection model | 80 common objects, lightweight, browser-compatible |
 | **Containerization** | Docker | Latest | Consistent dev/prod environments | Portable, isolated, reproducible builds |
 | **Orchestration** | Docker Compose | Latest | Multi-container orchestration | Single-command startup, service dependencies |
 
@@ -1494,7 +1526,9 @@ remainingPoints: userGam.points
 "@radix-ui/react-avatar": "^1.0.0",
 "@radix-ui/react-dialog": "^1.0.0",
 "tailwindcss": "^4.0.0",
-"axios": "^1.6.0"
+"axios": "^1.6.0",
+"@tensorflow/tfjs": "^4.15.0",
+"@tensorflow-models/coco-ssd": "^2.2.2"
 },
 "devDependencies": {
 "@vitejs/plugin-react": "^4.2.0",
@@ -3382,7 +3416,7 @@ handleSnooze();
 | Team Member | Contributions |
 |-------------|---------------|
 | **Kai** | Alarm pipeline architecture, bug fixes (timezone, daily reset, cascade deletion, WebSocket resilience), Task Service scheduler, real-time WebSocket notifications, CLAUDE.md documentation |
-| **Dingxuan** | Video AI service (kitchen monitoring), camera integration, dish detection, MongoDB integration for video service |
+| **Dingxuan** | Video AI service (kitchen monitoring), camera integration, dish detection, MongoDB integration for video service, MongoDB |
 | **Haiwen** | Gamification UI (points, badges, vouchers), redemption flow, store page, daily streak visualization |
 | **Zhenghao** | Frontend UI/UX design, resident dashboard, staff dashboard, task timeline, AlarmModal component |
 
