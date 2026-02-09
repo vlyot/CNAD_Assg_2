@@ -98,8 +98,8 @@ PWIDs complete ADLs **independently** with minimal staff intervention, while car
 
 The system is designed as **6 independent microservices**, each with clear boundaries, dedicated databases, and single responsibilities.
 
-<img width="1386" height="762" alt="image" src="https://github.com/user-attachments/assets/4bb12900-1dd5-4dde-baa6-14348ad1a649" />
-You may access the full diagram here: https://app.eraser.io/workspace/1JLKDSVNRAY0GiKKsCWW?origin=share
+<img width="922" height="651" alt="image" src="https://github.com/user-attachments/assets/fea72b83-5536-46cc-bde2-dc74031fff3a" />
+
 
 
 ### Service Boundaries
