@@ -19,6 +19,7 @@ router.patch('/alerts/:id/dismiss', taskController.dismissAlert);
 // Dev-only test helper — not registered in production
 if (process.env.NODE_ENV !== 'production') {
   router.post('/alerts/:alertId/test/expire-snooze', taskController.expireSnoozeTesting);
+  router.post('/debug/frontend-logs', taskController.receiveFrontendLogs);
 }
 
 // Schedule routes

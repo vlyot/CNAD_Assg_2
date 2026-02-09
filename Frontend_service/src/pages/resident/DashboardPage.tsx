@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader2, CheckCircle2, Calendar, Trophy } from 'lucide-react';
+import { Loader2, CheckCircle2, Calendar, Trophy, Camera, Eye, EyeOff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ResidentHeader } from '@/components/resident/ResidentHeader';
@@ -12,9 +12,12 @@ import { getUserGamification } from '@/services/gamificationService';
 import type { AlarmData } from '@/types/alert';
 import type { TabletTask } from '@/types/resident';
 import { iconForCategory } from '@/constants/iconMap';
+import VideoStreamer from '@/components/kitchen/VideoStreamer';
 
 // Helper function to determine task status based on time and completion
 const getTaskStatus = (taskStatus: string, scheduledTime: string): TabletTask['status'] => {
+  console.log(`[getTaskStatus] Input: taskStatus=${taskStatus}, scheduledTime=${scheduledTime}`);
+  
   if (taskStatus === 'completed') return 'completed';
   
   const now = new Date();
@@ -25,15 +28,24 @@ const getTaskStatus = (taskStatus: string, scheduledTime: string): TabletTask['s
   const diffMs = taskTime.getTime() - now.getTime();
   const diffMinutes = diffMs / (1000 * 60);
   
-  if (diffMinutes < -30) return 'overdue';
-  if (diffMinutes <= 0) return 'due_now';
-  return 'upcoming';
+  console.log(`[getTaskStatus] Now: ${now.toTimeString()}, Task time: ${taskTime.toTimeString()}, diffMinutes: ${diffMinutes}`);
+  
+  let status: TabletTask['status'];
+  if (diffMinutes < -30) status = 'overdue';
+  else if (diffMinutes <= 0) status = 'due_now';
+  else status = 'upcoming';
+  
+  console.log(`[getTaskStatus] Returning status: ${status}`);
+  return status;
 };
 
 const transformScheduleToTabletTask = (row: any): TabletTask => {
   const embedded = row.task || {};
 
-  return {
+  console.log(`[transformScheduleToTabletTask] Processing row:`, row);
+  console.log(`[transformScheduleToTabletTask] Embedded task:`, embedded);
+
+  const result = {
     id: row._id,                 // row id
     taskId: row.taskItemId,      // embedded task id
     scheduleId: row.scheduleId,
@@ -43,6 +55,9 @@ const transformScheduleToTabletTask = (row: any): TabletTask => {
     completedTime: embedded.status === "completed" ? row.time : undefined,
     status: getTaskStatus(embedded.status || "pending", row.time),
   };
+
+  console.log(`[transformScheduleToTabletTask] Transformed task:`, result);
+  return result;
 };
 
 export function ResidentDashboardPage() {
@@ -54,6 +69,9 @@ export function ResidentDashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [isSnoozing, setIsSnoozing] = useState(false);
   const [points, setPoints] = useState(0);
+  const [showVideoStreamer, setShowVideoStreamer] = useState(false);
+  const [isAutoDetecting, setIsAutoDetecting] = useState(false);
+  const [autoDetectionTaskId, setAutoDetectionTaskId] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const { currentUser, isAuthenticated, isLoading, tabletConfig } = useTabletAuth();
@@ -107,22 +125,62 @@ export function ResidentDashboardPage() {
       const d = new Date();
       const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+      console.log(`[Dashboard] Fetching tasks for residentId: ${residentId}, date: ${today}`);
+      console.log(`[Dashboard] Request URL: http://localhost:3002/api/tasks/user/${residentId}/timetable?date=${today}`);
+
       const response = await fetch(
         `http://localhost:3002/api/tasks/user/${residentId}/timetable?date=${today}`
       );
 
+      console.log(`[Dashboard] Response status: ${response.status}, ok: ${response.ok}`);
+
       if (!response.ok) {
         const text = await response.text().catch(() => "");
+        console.error(`[Dashboard] Failed response text: ${text}`);
         throw new Error(`Failed to fetch tasks (${response.status}): ${text}`);
       }
 
       const schedules = await response.json();
+      console.log(`[Dashboard] Raw schedules from API:`, schedules);
+      console.log(`[Dashboard] Number of schedules: ${schedules.length}`);
+
       const tabletTasks = schedules.map(transformScheduleToTabletTask);
+      console.log(`[Dashboard] Transformed tablet tasks:`, tabletTasks);
+      console.log(`[Dashboard] Number of tablet tasks: ${tabletTasks.length}`);
+
+      // Check for dishes tasks specifically
+      const dishesTasks = tabletTasks.filter((task: TabletTask) => 
+        task.name.toLowerCase().includes('dish')
+      );
+      console.log(`[Dashboard] Dishes tasks found: ${dishesTasks.length}`, dishesTasks);
 
       // Sort tasks by scheduled time
       tabletTasks.sort((a: TabletTask, b: TabletTask) => a.scheduledTime.localeCompare(b.scheduledTime));
 
       setTasks(tabletTasks);
+      console.log(`[Dashboard] Final tasks set:`, tabletTasks);
+      
+      // Send debug info to backend for logging
+      try {
+        await fetch('http://localhost:3002/api/debug/frontend-logs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'dashboard_tasks',
+            data: {
+              totalTasks: tabletTasks.length,
+              dishesTasksCount: dishesTasks.length,
+              tasks: tabletTasks,
+              dishesTasks: dishesTasks,
+              completedTasks: tabletTasks.filter((t: TabletTask) => t.status === 'completed'),
+              upcomingTasks: tabletTasks.filter((t: TabletTask) => t.status !== 'completed'),
+              timestamp: new Date().toISOString()
+            }
+          })
+        });
+      } catch (debugErr) {
+        console.error('Failed to send debug info:', debugErr);
+      }
     } catch (err) {
       console.error('Error fetching tasks:', err);
       setError((err as Error).message);
@@ -178,17 +236,25 @@ export function ResidentDashboardPage() {
 
     const pollAlerts = async () => {
       try {
+        console.log(`[Dashboard] Polling alerts for residentId: ${residentId}`);
         const res = await fetch(
           `http://localhost:3002/api/tasks/user/${residentId}/alerts?status=pending`
         );
+        console.log(`[Dashboard] Alerts response status: ${res.status}, ok: ${res.ok}`);
+        
         if (!res.ok) return;
         const alerts: Array<{ _id: string; isVisible?: boolean; taskName?: string; taskIcon?: string; scheduledTime?: string; canSnooze?: boolean; snoozedUntil?: string; message?: string }> = await res.json();
+        
+        console.log(`[Dashboard] Raw alerts from API:`, alerts);
+        console.log(`[Dashboard] Number of alerts: ${alerts.length}`);
 
         // Find the first visible alert we haven't already shown
         const newAlert = alerts.find(
           (a) => a.isVisible !== false && !triggeredAlertsRef.current.has(a._id)
         );
+        
         if (newAlert) {
+          console.log(`[Dashboard] Found new alert to show:`, newAlert);
           triggeredAlertsRef.current.add(newAlert._id);
           setAlarmData({
             _id: newAlert._id,
@@ -200,6 +266,8 @@ export function ResidentDashboardPage() {
             message: newAlert.message
           });
           setAlarmOpen(true);
+        } else {
+          console.log(`[Dashboard] No new alerts to show`);
         }
       } catch (err) {
         console.warn('[DashboardPage] Alert poll failed:', err);
@@ -302,7 +370,124 @@ export function ResidentDashboardPage() {
     } finally {
       setAlarmOpen(false);
     }
-  }, [alarmData, tasks, fetchTasks]);  
+  }, [alarmData, tasks, fetchTasks]);
+
+  // Automatic dish detection for dishes tasks
+  const handleAutoDishDetection = useCallback(async (task: TabletTask) => {
+    if (!task || task.status === 'completed' || isAutoDetecting) return;
+
+    console.log(`[AutoDetection] Starting dish detection for task: ${task.name}`);
+    setIsAutoDetecting(true);
+    setAutoDetectionTaskId(task.id);
+
+    try {
+      // Show VideoStreamer if not already visible
+      if (!showVideoStreamer) {
+        setShowVideoStreamer(true);
+        // Wait a moment for VideoStreamer to initialize
+        await new Promise(resolve => setTimeout(resolve, 2000));
+      }
+
+      // Get detection result from VideoStreamer component
+      // We'll need to modify VideoStreamer to expose its current detection state
+      const maxWaitTime = 10000; // 10 seconds max wait
+      const checkInterval = 500; // Check every 500ms
+      let elapsedTime = 0;
+
+      while (elapsedTime < maxWaitTime) {
+        // Try to get current detection result from VideoStreamer
+        const detectionResult = (window as any).currentVideoDetection;
+        
+        if (detectionResult && detectionResult.dishStatus) {
+          const { status, confidence, items } = detectionResult.dishStatus;
+          
+          console.log(`[AutoDetection] Detection result:`, { status, confidence, items });
+          
+          // Check if dishes are detected (completed status or high confidence with dish items)
+          const dishesDetected = status === 'completed' || 
+            (confidence > 60 && items.some((item: string) => 
+              ['bowl', 'plate', 'cup', 'food'].includes(item.toLowerCase())
+            ));
+
+          if (dishesDetected) {
+            console.log(`[AutoDetection] ✅ Dishes detected! Marking task as completed.`);
+            // Mark task as completed without alarm
+            const res = await fetch(`http://localhost:3002/api/tasks/schedules/${task.scheduleId}/tasks/${task.taskId}/status`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status: 'completed' }),
+            });
+            
+            if (res.ok) {
+              // Refresh tasks to show completion
+              await fetchTasks();
+              console.log(`[AutoDetection] ✅ Task ${task.name} marked as completed automatically.`);
+            } else {
+              throw new Error('Failed to mark task as completed');
+            }
+            return;
+          } else {
+            console.log(`[AutoDetection] ❌ No dishes detected. Will trigger normal alarm.`);
+            // No dishes detected, trigger normal alarm flow
+            setAlarmData({
+              _id: `auto-${task.id}`,
+              taskName: task.name,
+              taskIcon: task.icon,
+              scheduledTime: task.scheduledTime,
+              canSnooze: true,
+              message: `Time to ${task.name.toLowerCase()}! Please complete your task.`
+            });
+            setAlarmOpen(true);
+            return;
+          }
+        }
+
+        await new Promise(resolve => setTimeout(resolve, checkInterval));
+        elapsedTime += checkInterval;
+      }
+
+      // Timeout reached - trigger normal alarm
+      console.log(`[AutoDetection] ⏰ Detection timeout. Triggering normal alarm.`);
+      setAlarmData({
+        _id: `auto-${task.id}`,
+        taskName: task.name,
+        taskIcon: task.icon,
+        scheduledTime: task.scheduledTime,
+        canSnooze: true,
+        message: `Time to ${task.name.toLowerCase()}! Please complete your task.`
+      });
+      setAlarmOpen(true);
+
+    } catch (error) {
+      console.error(`[AutoDetection] Error:`, error);
+      // Fallback to normal alarm on error
+      setAlarmData({
+        _id: `auto-${task.id}`,
+        taskName: task.name,
+        taskIcon: task.icon,
+        scheduledTime: task.scheduledTime,
+        canSnooze: true,
+        message: `Time to ${task.name.toLowerCase()}! Please complete your task.`
+      });
+      setAlarmOpen(true);
+    } finally {
+      setIsAutoDetecting(false);
+      setAutoDetectionTaskId(null);
+    }
+  }, [showVideoStreamer, isAutoDetecting, fetchTasks]);
+
+  // Check for dishes tasks that need auto-detection
+  const checkDishesTasks = useCallback(() => {
+    const dishesTasks = tasks.filter(task => 
+      task.status === 'due_now' && 
+      task.name.toLowerCase().includes('dish')
+    );
+
+    dishesTasks.forEach(task => {
+      console.log(`[AutoDetection] Found dishes task: ${task.name}, status: ${task.status}`);
+      handleAutoDishDetection(task);
+    });
+  }, [tasks, handleAutoDishDetection]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -310,6 +495,16 @@ export function ResidentDashboardPage() {
     }, 1000);
     return () => clearInterval(timer);
   }, []);
+
+  // Auto-detection effect for dishes tasks
+  useEffect(() => {
+    // Check for dishes tasks every 30 seconds
+    const interval = setInterval(() => {
+      checkDishesTasks();
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, [checkDishesTasks]);
 
   if (isLoading || loading) {
     return (
@@ -337,6 +532,10 @@ export function ResidentDashboardPage() {
   const completedTasks = tasks.filter((t) => t.status === 'completed');
   const upcomingTasks = tasks.filter((t) => t.status !== 'completed');
 
+  console.log(`[Dashboard] Task breakdown - Total: ${tasks.length}, Completed: ${completedTasks.length}, Upcoming: ${upcomingTasks.length}`);
+  console.log(`[Dashboard] Completed tasks:`, completedTasks);
+  console.log(`[Dashboard] Upcoming tasks:`, upcomingTasks);
+
   return (
     <div className="h-screen overflow-hidden bg-background flex flex-col">
       <ResidentHeader currentTime={currentTime} />
@@ -352,22 +551,66 @@ export function ResidentDashboardPage() {
             <TaskCard key={task.id} task={task} />
           ))}
         </div>
+
+        {/* VideoStreamer Component - Hidden by default, positioned at bottom of tasks */}
+        {showVideoStreamer && (
+          <div className="mt-4 max-h-80 overflow-y-auto">
+            <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-semibold text-gray-700">Kitchen Camera Detection</h3>
+                  {isAutoDetecting && (
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+                      <span className="text-xs text-blue-600">Auto-detecting...</span>
+                      {autoDetectionTaskId && (
+                        <Badge variant="outline" className="text-xs">
+                          Task {autoDetectionTaskId.slice(-4)}
+                        </Badge>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <button
+                  onClick={() => setShowVideoStreamer(false)}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <EyeOff className="w-4 h-4" />
+                </button>
+              </div>
+              <VideoStreamer />
+            </div>
+          </div>
+        )}
       </main>
 
       <footer className="px-6 py-2 border-t border-border">
-        <div className="flex items-center gap-4 text-sm">
-          <Badge variant="outline" className="gap-2 text-green-500 border-green-800">
-            <CheckCircle2 className="size-4" />
-            {completedTasks.length} completed
-          </Badge>
-          <Badge variant="outline" className="gap-2 text-yellow-500 border-yellow-800">
-            <Calendar className="size-4" />
-            {upcomingTasks.length} upcoming
-          </Badge>
-          <Badge variant="outline" className="gap-2 text-blue-500 border-blue-800">
-            <Trophy className="size-4" />
-            {points} points
-          </Badge>
+        <div className="flex items-center justify-between w-full">
+          <div className="flex items-center gap-4 text-sm">
+            <Badge variant="outline" className="gap-2 text-green-500 border-green-800">
+              <CheckCircle2 className="size-4" />
+              {completedTasks.length} completed
+            </Badge>
+            <Badge variant="outline" className="gap-2 text-yellow-500 border-yellow-800">
+              <Calendar className="size-4" />
+              {upcomingTasks.length} upcoming
+            </Badge>
+            <Badge variant="outline" className="gap-2 text-blue-500 border-blue-800">
+              <Trophy className="size-4" />
+              {points} points
+            </Badge>
+          </div>
+          
+          {/* VideoStreamer Toggle Button - Moved to footer */}
+          <button
+            onClick={() => setShowVideoStreamer(!showVideoStreamer)}
+            className="flex items-center gap-2 px-3 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded-md transition-colors opacity-50 hover:opacity-100"
+            title="Toggle Kitchen Camera Detection"
+          >
+            {showVideoStreamer ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+            <Camera className="w-3 h-3" />
+            {showVideoStreamer ? 'Hide Camera' : 'Show Camera'}
+          </button>
         </div>
       </footer>
 
