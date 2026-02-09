@@ -60,6 +60,12 @@ const VideoStreamer: React.FC = () => {
 
   console.log('[VideoStreamer] Component initialized, API_URL:', API_URL, 'Cache bust:', CACHE_BUST);
 
+  // Expose VideoStreamer functions globally for testing
+  (window as any).videoStreamerAPI = {
+    startCamera: null as any,
+    showVideoStreamer: null as any
+  };
+
   // Load AI model
   useEffect(() => {
     console.log('[VideoStreamer] Starting AI model loading...');
@@ -332,6 +338,11 @@ const VideoStreamer: React.FC = () => {
       
       return () => clearTimeout(timeoutId);
     }
+
+    // Update global API with current functions
+    (window as any).videoStreamerAPI = {
+      startCamera: startCamera
+    };
   }, [isStreaming, model, isModelLoading, startDetection]);
 
   // Cleanup on unmount

@@ -358,6 +358,7 @@ export function ResidentDashboardPage() {
   const handleAutoDishDetection = useCallback(async (task: TabletTask) => {
     if (!task || task.status === 'completed' || isAutoDetecting) return;
 
+    console.log(`[AutoDetection] Starting dish detection for task: ${task.name} (status: ${task.status})`);
     setIsAutoDetecting(true);
     setAutoDetectionTaskId(task.id);
 
@@ -584,6 +585,48 @@ export function ResidentDashboardPage() {
             <Camera className="w-3 h-3" />
             {showVideoStreamer ? 'Hide Camera' : 'Show Camera'}
           </button>
+
+          {/* Test Dishes Detection Button - Always visible for testing */}
+          {tasks.some(task => 
+            task.name.toLowerCase().includes('dish')
+          ) && (
+            <button
+              onClick={() => {
+                const dishesTasks = tasks.filter(task => 
+                  task.name.toLowerCase().includes('dish')
+                );
+                console.log(`[Test Button] Triggering detection for ${dishesTasks.length} dishes tasks`);
+                
+                // Auto-show VideoStreamer if not visible
+                if (!showVideoStreamer) {
+                  setShowVideoStreamer(true);
+                  // Wait a moment for VideoStreamer to initialize
+                  setTimeout(() => {
+                    // Trigger camera start directly
+                    if ((window as any).videoStreamerAPI?.startCamera) {
+                      (window as any).videoStreamerAPI.startCamera();
+                    }
+                    dishesTasks.forEach(task => {
+                      handleAutoDishDetection(task);
+                    });
+                  }, 2000);
+                } else {
+                  // VideoStreamer already visible, trigger camera and detection
+                  if ((window as any).videoStreamerAPI?.startCamera) {
+                    (window as any).videoStreamerAPI.startCamera();
+                  }
+                  dishesTasks.forEach(task => {
+                    handleAutoDishDetection(task);
+                  });
+                }
+              }}
+              className="flex items-center gap-2 px-3 py-1 text-xs bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-md transition-colors"
+              title="Test Dishes Detection (Auto-activates camera)"
+            >
+              <Camera className="w-3 h-3" />
+              Test Dishes Detection
+            </button>
+          )}
         </div>
       </footer>
 
